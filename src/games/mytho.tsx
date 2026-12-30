@@ -428,7 +428,8 @@ function Setup({ S, set, ui, up }: Props & { ui: MythoUI; up: (f: (u: MythoUI) =
           {S.customQ.map((q, i) => (
             <div class="row between" key={i}><span>{q.replace(NAME_TOKEN, '…')}</span><button class="link" onClick={() => set((s) => ({ ...s, customQ: s.customQ.filter((_, j) => j !== i) }))}>{T.mytho.remove}</button></div>
           ))}
-          <input class="field" value={custom} placeholder={token(T.mytho.customPlaceholder)} onInput={(e) => setCustom((e.target as HTMLInputElement).value)} />
+          {/* Two lines: the example does not fit on one at 320 px. */}
+          <textarea class="field" rows={2} value={custom} placeholder={token(T.mytho.customPlaceholder)} onInput={(e) => setCustom((e.target as HTMLTextAreaElement).value)} />
           <div class="row">
             <button class="ghost" onClick={() => setCustom((c) => c + T.mytho.tokenName)}>{token(T.mytho.insertName)}</button>
             <button class="ghost" onClick={() => setCustom((c) => c + ' ___')}>{T.mytho.insertBlank}</button>

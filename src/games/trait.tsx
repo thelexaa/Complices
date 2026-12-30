@@ -218,7 +218,7 @@ export function Trait({ S, set }: Props) {
           <h2>{T.trait.whoIsFaker}</h2>
           <p>{T.trait.discuss}</p>
           <div class="choice-grid">
-            {pl.map((p) => <button key={p.id} class="option" onClick={() => up((u) => ({ ...u, t: traitAccuse(u.t!, p.id), step: 'reveal' }))}><Chip p={p} /></button>)}
+            {pl.map((p) => <button key={p.id} class="option" onClick={() => up((u) => ({ ...u, t: traitAccuse(u.t!, p.id), step: 'reveal' }))}><Chip p={p} fit /></button>)}
           </div>
         </div>
       </div>

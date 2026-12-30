@@ -353,7 +353,7 @@ export const mytho = defineNs({
     customTitle: 'As vossas perguntas',
     customHelp: 'Escrevam «{nom}» para quem é visado e «___» para o espaço em branco.',
     remove: 'Remover',
-    customPlaceholder: '{nom}: a pior recordação de férias foi ___',
+    customPlaceholder: '{nom}: as piores férias foram ___',
     insertName: 'Inserir {nom}',
     tokenName: '{nome}',
     insertBlank: 'Inserir ___',

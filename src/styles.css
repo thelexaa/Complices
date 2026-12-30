@@ -333,7 +333,7 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
   transform: rotate(-6deg); margin: 16px 0 12px; max-width: 100%;
 }
 /* The word shrinks (FitName) instead of breaking: it must be allowed to be narrower than itself. */
-.stamp .fitname, .vs .fitname { min-width: 0; }
+.stamp .fitname, .vs .fitname, .chip .fitname { min-width: 0; }
 /* A stamp is one short phrase: it shrinks to stay on one line (« A verdade », « It was Liam »). */
 .stamp .fitname { white-space: nowrap; }
 .stamp.lie { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
@@ -530,6 +530,8 @@ details.soon[open] > summary { margin-bottom: 12px; }
 /* A focused field scrolls clear of the sticky action bar instead of hiding under it. */
 .field { scroll-margin-bottom: 110px; }
 /* On a short screen the bar inside a card would cover the field above it: it stays in the flow. */
+/* Narrowest phones: a long price (« CHF 15.00 ») still leaves the subscribe button on two lines. */
+@media (max-width: 340px) { .paper .btn.block { padding-inline: 10px; font-size: 16px; } }
 @media (max-height: 600px) { .paper > button.sticky-cta { position: static; } }
 
 /* Legal links and evening reminder. */

@@ -4,7 +4,7 @@
 .mc-dots { display: inline-flex; gap: 5px; vertical-align: middle; }
 .mc-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; background: transparent; }
 .mc-dot.on { background: var(--bad); border-color: var(--bad); }
-.mc-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mc-teams { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .mc-team { border: 2px solid var(--line-strong); border-radius: 20px; padding: 8px; }
 .mc-team > * + * { margin-top: 6px; }
 .mc-steps { padding-left: 22px; margin: 0; }
@@ -58,3 +58,4 @@
 }
 @keyframes mcRing { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gel) 70%, transparent), 0 0 60px -10px var(--gel), var(--elev); } 100% { box-shadow: 0 0 0 16px transparent, 0 0 60px -10px var(--gel), var(--elev); } }
 @keyframes mcShake { 0%, 100% { transform: none; } 15% { transform: translate(-9px, 3px); } 30% { transform: translate(8px, -4px); } 45% { transform: translate(-7px, -2px); } 60% { transform: translate(6px, 3px); } 80% { transform: translate(-3px, 1px); } }
+@media (max-width: 340px) { .mc-teams { grid-template-columns: minmax(0, 1fr); } }

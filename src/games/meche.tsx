@@ -164,7 +164,7 @@ export function Meche({ S, set }: Props) {
                 {[0, 1].map((t) => (
                   <div key={t} class="mc-team">
                     <strong>{T.meche.team(t + 1)}</strong>
-                    {S.players.filter((_, i) => i % 2 === t).map((p) => <div key={p.id}><Chip p={p} /></div>)}
+                    {S.players.filter((_, i) => i % 2 === t).map((p) => <div key={p.id}><Chip p={p} fit /></div>)}
                   </div>
                 ))}
               </div>
