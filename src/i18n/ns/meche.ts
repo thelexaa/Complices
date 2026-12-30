@@ -56,7 +56,7 @@ export const meche = defineNs({
   },
   en: {
     step1: 'A hidden fuse is burning. The phone shows a topic.',
-    step2: 'Say an answer out loud, hit the big button and pass the phone.',
+    step2: 'Say an answer out loud, hit the big button, and pass the phone.',
     step3: 'No repeats. Whoever’s holding the phone when it blows loses the round.',
     players: 'Players',
     needPlayers: 'You need at least 3 players (up to 12).',

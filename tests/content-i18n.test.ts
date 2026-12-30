@@ -89,7 +89,7 @@ it.each(LANGS)('%s: the pack samples are real items of the pack', (lang) => {
     fetes: [...items('faits'), ...items('potins')].filter((x) => x.pack === 'fetes'),
     culottees: items('coup').filter((x) => x.level === 3),
   };
-  const name = { en: 'Sam', pt: 'a Rita' }[lang];
+  const name = { en: 'Sam', pt: 'Rita' }[lang];
   for (const [id, list] of Object.entries(packs)) {
     const texts = list.map((x) => (x.text as string).replace('{nom}', name).toLowerCase());
     const samples = textsOf(lang).common.packs[id as keyof typeof packs].samples;
