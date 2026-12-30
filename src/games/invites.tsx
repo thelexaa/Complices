@@ -7,7 +7,7 @@ import type { Player } from '../core/mytho';
 import { T, lang, quote } from '../i18n';
 import type { Props } from '../store';
 import { Dot } from '../ui/Dot';
-import { byId, FitName, Chip, ContentLangNote, Pass, Podium, QuitTop, Scores, textLang, Top } from '../ui/kit';
+import { byId, FitName, Chip, ContentLangNote, Pass, Podium, QuitTop, Scores, textLang, Top, SafeButton } from '../ui/kit';
 
 type Q = Pick<InviteQuestion, 'id' | 'text' | 'sample'>;
 
@@ -88,7 +88,7 @@ export function Invites({ S, set }: Props) {
           <h2>{T.invites.readyTitle}</h2>
           <p>{T.invites.readyText}</p>
         </div>
-        <button class="btn block sticky-cta" onClick={() => up((u) => ({ ...u, show: buildShow(u.answers), idx: 0, step: 'show' }))}>{T.invites.startShow}</button>
+        <SafeButton key="start" cls="btn block sticky-cta" onClick={() => up((u) => ({ ...u, show: buildShow(u.answers), idx: 0, step: 'show' }))}>{T.invites.startShow}</SafeButton>
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function Invites({ S, set }: Props) {
       const idx = u.idx + 1;
       return { ...u, scores, idx, step: idx >= u.show.length ? 'end' : 'show' };
     });
-    if (!item) return <button class="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'end' }))}>{T.invites.seeScores}</button>;
+    if (!item) return <SafeButton key="scores" cls="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'end' }))}>{T.invites.seeScores}</SafeButton>;
     return (
       <div class="stack-lg">
         {quit}
@@ -121,8 +121,8 @@ export function Invites({ S, set }: Props) {
         {ranked.length > 3 && <Scores players={ranked.slice(3).map((r) => r.player)} of={ranked.map((r) => r.player)} scores={ui.scores} />}
       </div>
       <div class="row sticky-cta">
-        <button class="btn grow" onClick={() => up((u) => ({ ...u, step: 'intro' }))}>{T.invites.newGame}</button>
-        <button class="ghost grow" onClick={() => set((s) => ({ ...s, screen: 'home', invites: { ...ui, step: 'intro' } }))}>{T.invites.homeBtn}</button>
+        <SafeButton key="again" cls="btn grow" onClick={() => up((u) => ({ ...u, step: 'intro' }))}>{T.invites.newGame}</SafeButton>
+        <SafeButton key="home" cls="ghost grow" onClick={() => set((s) => ({ ...s, screen: 'home', invites: { ...ui, step: 'intro' } }))}>{T.invites.homeBtn}</SafeButton>
       </div>
     </div>
   );
@@ -178,11 +178,11 @@ function Qui({ item, players, onNext }: { item: Extract<ShowItem, { kind: 'qui' 
         )}
       </div>
       {!shown ? (
-        <button class="btn block sticky-cta" onClick={() => setShown(true)}>{T.invites.reveal}</button>
+        <SafeButton key="reveal" cls="btn block sticky-cta" onClick={() => setShown(true)}>{T.invites.reveal}</SafeButton>
       ) : (
-        <button class="btn block sticky-cta" onClick={() => onNext(found.length ? Object.fromEntries(found.map((id) => [id, 1])) : { [author.id]: 2 })}>
+        <SafeButton key="done" cls="btn block sticky-cta" onClick={() => onNext(found.length ? Object.fromEntries(found.map((id) => [id, 1])) : { [author.id]: 2 })}>
           {found.length ? T.invites.confirm : T.invites.nobodyGotIt}
-        </button>
+        </SafeButton>
       )}
     </>
   );
@@ -207,10 +207,10 @@ function Duel({ item, players, onNext }: { item: Extract<ShowItem, { kind: 'duel
         </div>
         {!shown ? <small>{T.invites.duelBefore(L.name, R.name)}</small> : <small>{T.invites.duelVote}</small>}
       </div>
-      {!shown ? <button class="btn block sticky-cta" onClick={() => setShown(true)}>{T.invites.reveal}</button> : (
+      {!shown ? <SafeButton key="reveal" cls="btn block sticky-cta" onClick={() => setShown(true)}>{T.invites.reveal}</SafeButton> : (
         <div class="row sticky-cta">
-          <button class="btn paper-btn grow" onClick={() => onNext({ [L.id]: 2 })}>{L.name}</button>
-          <button class="btn paper-btn grow" onClick={() => onNext({ [R.id]: 2 })}>{R.name}</button>
+          <SafeButton key="left" cls="btn paper-btn grow" onClick={() => onNext({ [L.id]: 2 })}>{L.name}</SafeButton>
+          <SafeButton key="right" cls="btn paper-btn grow" onClick={() => onNext({ [R.id]: 2 })}>{R.name}</SafeButton>
         </div>
       )}
     </>

@@ -2,6 +2,11 @@
  * Real purchases of the native app (StoreKit 2, Google Play Billing) through @capgo/native-purchases.
  * No server and no third party: entitlements are what the store on the phone reports (client-side
  * validation). Callers are behind `__NET__ === 'native'`, so the web builds do not carry the plugin.
+ *
+ * Refunds: a pack or the lifetime pass is taken back only when the store says so (StoreKit `revocationDate`).
+ * Never offline, and never because a purchase is merely missing from a list: a buyer must not be deprived
+ * by an incomplete answer or another account. Play gives no such signal (a refunded purchase just stops
+ * being listed), so on Android a refunded pack or lifetime pass stays open. Chosen on purpose.
  */
 import type { PURCHASE_TYPE, Transaction } from '@capgo/native-purchases';
 import type { Ent } from '../store';
@@ -33,7 +38,7 @@ let apply: Apply = () => false;
 /** Where granted entitlements go (the app's store). */
 export function bindEntitlements(fn: Apply) { apply = fn; }
 
-function platform(): 'android' | 'ios' | null {
+export function platform(): 'android' | 'ios' | null {
   const w = globalThis as { androidBridge?: unknown; webkit?: { messageHandlers?: { bridge?: unknown } } };
   return w.androidBridge ? 'android' : w.webkit?.messageHandlers?.bridge ? 'ios' : null;
 }
@@ -72,6 +77,14 @@ function grant(id: string, until: number, key: string): { saved: boolean; fresh:
     return e.packs.includes(id) ? e : { ...e, packs: [...e.packs, id] };
   });
   return { saved, fresh: fresh ?? true };
+}
+
+/** Takes back a pack or the lifetime pass the store revoked. False when it could not be saved. */
+function revoke(id: string): boolean {
+  return apply((e) => {
+    if (id === 'lifetime') return e.lifetime ? { ...e, lifetime: false } : e;
+    return e.packs.includes(id) ? { ...e, packs: e.packs.filter((x) => x !== id) } : e;
+  });
 }
 
 /** When the thing just bought or found stops: only meaningful for the pass and the subscription. */
@@ -161,7 +174,11 @@ async function take(p: Plugin, t: Transaction): Promise<string | null> {
   if (!id || (android && t.purchaseState !== undefined && t.purchaseState !== '1')) return null;
   // iOS: a refunded transaction, or an unfinished renewal of a past period, is only cleared from the queue.
   const past = id === 'plus' && !!t.needsFinish && Date.parse(t.expirationDate ?? '') <= Date.now();
-  if (t.revocationDate || past) { await finish(p, t, false); return null; }
+  if (t.revocationDate) {
+    if (revoke(id)) await finish(p, t, false);
+    return null;
+  }
+  if (past) { await finish(p, t, false); return null; }
   let until = 0;
   if (id === 'pass24') {
     // Still open (Play, or unfinished on iOS) means never delivered, unless remembered: a full day from now.
@@ -185,8 +202,15 @@ async function sync(p: Plugin): Promise<string[]> {
   };
   // iOS does not list unfinished consumables with the entitlements. Play lists everything still open in getPurchases.
   if (ios) await deliver((await p.getUnfinishedTransactions().catch(() => ({ transactions: [] }))).transactions);
+  // The current entitlements leave revoked purchases out: only the history names them (iOS).
+  const history = ios ? (await p.getPurchases({}).catch(() => ({ purchases: [] as Transaction[] }))).purchases : [];
   const { purchases } = await p.getPurchases(ios ? { onlyCurrentEntitlements: true } : {});
   await deliver(purchases);
+  for (const t of history) {
+    const id = idOf(t.productIdentifier);
+    // Not one the account still owns through another transaction (bought again since the refund).
+    if (id && t.revocationDate && !found.includes(id)) revoke(id);
+  }
   // The answer is complete: no subscription in it means it has ended.
   if (!found.includes('plus')) apply((e) => (e.subUntil ? { ...e, subUntil: 0 } : e));
   return found;
@@ -222,7 +246,11 @@ export async function listenTransactions(): Promise<void> {
   if (!platform()) return;
   try {
     await withStore(async (p) => {
-      await p.addListener('transactionUpdated', (t) => void withStore((q) => take(q, t)).catch(() => {}));
+      await p.addListener('transactionUpdated', (t) => void withStore(async (q) => {
+        await take(q, t);
+        // An old refund must not take away what was bought again since.
+        if (t.revocationDate) await sync(q);
+      }).catch(() => {}));
     });
   } catch { /* plugin unavailable */ }
 }

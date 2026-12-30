@@ -105,7 +105,8 @@ for (const [name, T] of Object.entries(themes)) {
   // Selected setting (Ambiance, Langue): inverted ink, label and fill versus its track.
   check('selected setting --bg on --text', c('--bg'), c('--text'), 4.5);
   check('selected setting --text on --surface-2 track', c('--text'), c('--surface-2'), 3);
-  // Selected state fill versus page, tick and label use --cta-fg on --cta-bg (checked above).
+  // Selected option of a game setting: ink outline against its own surface and the card behind.
+  for (const k of ['--surface', '--surface-2']) check(`selected option outline --text on ${k}`, c('--text'), c(k), 3);
 }
 console.log(`CONTRAST: ${n} paires, ${bad} échec${bad > 1 ? 's' : ''}`);
 process.exit(bad ? 1 : 0);

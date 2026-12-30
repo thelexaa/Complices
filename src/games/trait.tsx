@@ -6,7 +6,7 @@ import { pick } from '../core/util';
 import { findTraitWord, TRAIT_WORDS } from '../content/others';
 import { T } from '../i18n';
 import type { Props } from '../store';
-import { byId, Chip, ContentLangNote, FitName, Haptics, Hold, Lumieres, Pass, QuitTop, Scores, textLang, Top, withLang } from '../ui/kit';
+import { byId, Chip, ContentLangNote, FitName, Haptics, Hold, Lumieres, Pass, QuitTop, Scores, textLang, Top, withLang, SafeButton } from '../ui/kit';
 import { Dot, SHAPES } from '../ui/Dot';
 import { shapeOf } from '../store';
 import { shareFonts } from '../ui/share';
@@ -76,7 +76,7 @@ function Legend({ strokes, players }: { strokes: Stroke[]; players: Player[] }) 
 
 function Board({ strokes, players, color, active, onStroke, replayKey }: { strokes: Stroke[]; players: Player[]; color: string; active: boolean; onStroke?: (pts: [number, number, number][]) => void; replayKey?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const cur = useRef<[number, number, number][] | null>(null);
+  const curRef = useRef<[number, number, number][] | null>(null);
   const shapes = useMemo(() => Object.fromEntries(players.map((p) => [p.id, new Path2D(SHAPES[shapeOf(p.color)])])), [players]);
   useEffect(() => {
     const ctx = ref.current?.getContext('2d');
@@ -100,24 +100,24 @@ function Board({ strokes, players, color, active, onStroke, replayKey }: { strok
   };
   const down = (e: PointerEvent) => {
     // One finger only: a second finger or the palm must not join the stroke.
-    if (!active || !e.isPrimary || cur.current) return;
+    if (!active || !e.isPrimary || curRef.current) return;
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    cur.current = [pos(e)];
+    curRef.current = [pos(e)];
   };
   const move = (e: PointerEvent) => {
-    if (!cur.current || !e.isPrimary) return;
+    if (!curRef.current || !e.isPrimary) return;
     const p = pos(e);
-    const prev = cur.current[cur.current.length - 1];
+    const prev = curRef.current[curRef.current.length - 1];
     if (Math.hypot(p[0] - prev[0], p[1] - prev[1]) < 3) return;
-    cur.current.push(p);
+    curRef.current.push(p);
     const ctx = ref.current!.getContext('2d')!;
     ctx.strokeStyle = color; ctx.lineWidth = 12; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
   };
   const up = (e?: PointerEvent) => {
     if (e && !e.isPrimary) return;
-    const pts = cur.current;
-    cur.current = null;
+    const pts = curRef.current;
+    curRef.current = null;
     if (pts && pts.length >= 2) onStroke?.(pts.map(([x, y, t]) => [x, y, t - pts[0][2]] as [number, number, number]));
   };
   return (
@@ -253,10 +253,10 @@ export function Trait({ S, set }: Props) {
         </div>
         {caught ? (
           <div class="row sticky-cta">
-            <button class="btn mint grow" onClick={() => finish(true)}>{T.trait.guessed}</button>
-            <button class="btn paper-btn" onClick={() => finish(false)}>{T.trait.notGuessed}</button>
+            <SafeButton key="yes" cls="btn mint grow" onClick={() => finish(true)}>{T.trait.guessed}</SafeButton>
+            <SafeButton key="no" cls="btn paper-btn" onClick={() => finish(false)}>{T.trait.notGuessed}</SafeButton>
           </div>
-        ) : <button class="btn block sticky-cta" onClick={() => finish(false)}>{T.trait.seeResult}</button>}
+        ) : <SafeButton key="result" cls="btn block sticky-cta" onClick={() => finish(false)}>{T.trait.seeResult}</SafeButton>}
       </div>
     );
   }
@@ -336,6 +336,7 @@ function Result({ t, ui, onNext, onHome }: { t: TraitState; ui: TraitUI; onNext:
     ctx.fillStyle = '#FFF4E4';
     ctx.fillText('Complices', SIZE - 40, SIZE + 88);
     return c.toDataURL('image/png');
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `fonts` is not read, it redraws once the fonts are loaded
   }, [t, fonts]);
   return (
     <div class="stack-lg">
@@ -353,8 +354,8 @@ function Result({ t, ui, onNext, onHome }: { t: TraitState; ui: TraitUI; onNext:
         <Scores players={t.players} scores={t.scores} />
       </div>
       <div class="row sticky-cta">
-        <button class="btn grow" onClick={onNext}>{T.trait.nextRound}</button>
-        <button class="ghost grow" onClick={onHome}>{T.trait.home}</button>
+        <SafeButton key="next" cls="btn grow" onClick={onNext}>{T.trait.nextRound}</SafeButton>
+        <SafeButton key="home" cls="ghost grow" onClick={onHome}>{T.trait.home}</SafeButton>
       </div>
       {png && (
         <details class="paper sharecard">

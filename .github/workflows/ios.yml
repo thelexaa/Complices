@@ -46,6 +46,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     needs: simulator
     runs-on: xcode-27
+    # Protect this environment in the repository settings (required reviewers) to guard the signing key.
+    environment: release
     timeout-minutes: 45
     steps:
       - name: Vérifier les secrets Apple

@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import preact from '@preact/preset-vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
@@ -59,12 +60,38 @@ function webMeta(): Plugin {
   };
 }
 
+/** Native build only: the page may load nothing from outside the app (defence in depth). */
+function nativeCsp(): Plugin {
+  // Inline script and styles are the single-file build itself; `data:` in connect-src is the share image read back by fetch.
+  const content = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'";
+  return {
+    name: 'native-csp',
+    apply: () => process.env.NET === 'native',
+    // Written as text: an escaped policy (&#39;) makes the single-file plugin think inline code is forbidden.
+    transformIndexHtml: (html) => html.replace('<meta charset="UTF-8">', `<meta charset="UTF-8">\n<meta http-equiv="Content-Security-Policy" content="${content}">`),
+  };
+}
+
+/**
+ * Native build only: drop the website's files of public/ (link preview, web app manifest and icons, legal
+ * pages). The app has its own icons and opens the legal pages online (ui/legal.tsx).
+ */
+function nativeWithoutSiteFiles(): Plugin {
+  return {
+    name: 'native-without-site-files',
+    apply: () => process.env.NET === 'native',
+    closeBundle() {
+      for (const f of ['og.jpg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest', 'legal']) rmSync(new URL('./dist-native/' + f, import.meta.url), { recursive: true, force: true });
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     __SHARE_URL__: JSON.stringify(process.env.SHARE_URL ?? ''),
     __NET__: JSON.stringify(process.env.NET ?? 'room'),
   },
-  plugins: [stripContentQa(), webMeta(), preact(), viteSingleFile()],
+  plugins: [stripContentQa(), webMeta(), nativeCsp(), nativeWithoutSiteFiles(), preact(), viteSingleFile()],
   build: { target: 'es2020', assetsInlineLimit: 100000000, cssCodeSplit: false, outDir: process.env.NET === 'peer' ? 'dist-web' : process.env.NET === 'native' ? 'dist-native' : 'dist' },
   test: {
     include: ['tests/**/*.test.ts'],

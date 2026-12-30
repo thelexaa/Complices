@@ -3,9 +3,9 @@
 .ecart-card.b { background: var(--g-invites); }
 .ecart-ou { text-align: center; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; color: var(--text-soft); margin: 12px 0; }
 .ecart-stepper { display: flex; align-items: center; justify-content: center; gap: 18px; }
-.ecart-stepper button { min-width: 64px; min-height: 64px; font-size: 36px; line-height: 1; font-family: var(--display); font-weight: 800; border: 2px solid var(--cta-border); border-radius: 20px; background: var(--cta-bg); color: var(--cta-fg); cursor: pointer; }
+.ecart-stepper button { min-width: 64px; min-height: 64px; font-size: 36px; line-height: 1; font-family: var(--display); font-weight: 800; border: 2px solid var(--line-strong); border-radius: 20px; background: var(--surface-2); color: var(--text); cursor: pointer; }
 .ecart-stepper button:active { transform: scale(0.96); }
-.ecart-stepper button[disabled] { background: var(--surface-2); color: var(--text-soft); border: 2px dashed var(--line-strong); cursor: not-allowed; }
+.ecart-stepper button[disabled] { background: transparent; color: var(--text-soft); border: 2px dashed var(--line-strong); cursor: not-allowed; }
 .ecart-stepper output { min-width: 90px; text-align: center; font-family: var(--display); font-weight: 800; font-size: 72px; line-height: 1; color: var(--text); }
 .ecart-remind { text-align: center; font-weight: 700; font-size: 20px; }
 .ecart-who { min-height: 48px; }
@@ -16,3 +16,17 @@
 }
 .ecart-card .kind { width: 36px; height: 36px; min-height: 0; padding: 0; justify-content: center; border: 0; border-radius: 50%; margin-bottom: 4px; background: var(--on-gel); color: var(--g-ecart); font-size: 20px; font-weight: 800; }
 .ecart-card.b .kind { color: var(--g-invites); }
+/* The guess: question and stepper fit above the pinned button on a small phone, so the cards are compact. */
+.stack-lg.ecart-guess > * + * { margin-top: 10px; }
+.stack-lg.ecart-guess > :has(+ .sticky-cta) { margin-bottom: 10px; }
+.ecart-guess .ecart-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 18px; font-size: 18px; text-align: left; }
+.ecart-guess .ecart-card br { display: none; }
+.ecart-guess .ecart-card .kind { flex: none; width: 28px; height: 28px; margin: 0; font-size: 16px; }
+.ecart-guess .ecart-card > :last-child { min-width: 0; }
+.ecart-guess .ecart-ou { margin: 0; }
+.ecart-guess .stack > .ecart-ou + * { margin-top: 8px; }
+.ecart-guess .paper { padding: 10px 12px; }
+.ecart-guess .paper h2 { font-size: 20px; }
+.ecart-guess .paper > * + * { margin-top: 8px; }
+.ecart-guess .ecart-stepper button { min-width: 56px; min-height: 52px; font-size: 30px; }
+.ecart-guess .ecart-stepper output { font-size: 46px; }

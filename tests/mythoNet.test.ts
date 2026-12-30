@@ -11,6 +11,16 @@ const me = { id: 'chost', name: 'Hôte', color: '#000' };
 const guest = (cid: string, extra: Record<string, unknown> = {}): Peer => ({ id: 'peer-' + cid, isMe: false, presence: { role: 'guest', cid, name: cid.toUpperCase(), ...extra } });
 
 describe('online mytho', () => {
+  it('ignores a guest announcing the host cid', () => {
+    let h: HostGame = hostNew('abcd', me);
+    h = fold(h, [guest('cann'), guest('cbob')]);
+    const fake = guest('chost', { name: 'Pirate' });
+    expect(fold(h, [fake])).toEqual(h);
+    h = hostStart({ ...h, total: 1, mode: 'faits' }, POOL);
+    const answered = fold(h, [guest('chost', { a: { g: h.gid, r: 0, t: 'à sa place' } })]);
+    expect(answered.game!.round!.answers).toEqual({});
+  });
+
   it('runs a whole round from presence only', () => {
     let h: HostGame = hostNew('abcd', me);
     h = fold(h, [guest('cann'), guest('cbob'), { id: 'x', isMe: false, presence: { role: 'guest', cid: 'BAD ID', name: 'x' } }]);

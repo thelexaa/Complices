@@ -8,7 +8,7 @@ import { findMission, missionPool, MISSIONS } from '../content/others';
 import { T } from '../i18n';
 import { owns, type Props } from '../store';
 import { Offer } from '../ui/screens';
-import { ContentLangNote, FitName, Hold, Pass, QuitTop, textLang, Top, withLang } from '../ui/kit';
+import { ContentLangNote, FitName, Hold, Pass, QuitTop, textLang, Top, withLang, SafeButton } from '../ui/kit';
 import { Dot } from '../ui/Dot';
 
 export interface CoupUI {
@@ -137,10 +137,10 @@ export function Coup({ S, set }: Props) {
           <h3>{T.coup.confirmOut(v.name)}</h3>
           <p>{T.coup.outExplain}</p>
         </div>
-        <button class="btn red block sticky-cta" disabled={!h} onClick={() => {
+        <SafeButton key="yes" cls="btn red block sticky-cta" disabled={!h} onClick={() => {
           up((u) => dash({ ...u, k: killerEliminate(u.k!, v.id, MISSIONS, Date.now()) }));
           if (h) toast(T.coup.trappedToast(h.name, v.name));
-        }}>{T.coup.yesTrapped}</button>
+        }}>{T.coup.yesTrapped}</SafeButton>
       </div>
     );
   }
@@ -154,7 +154,7 @@ export function Coup({ S, set }: Props) {
           <p class="muted">{T.coup.shieldsLeft(me.shields)}</p>
           <div class="choice-grid">
             {alive.filter((p) => p.id !== me.id).map((p) => (
-              <button key={p.id} class="option" onClick={() => up((u) => ({ ...u, target: p.id, choices: accuseChoices(u.k!, p.id, missionPool(p.mission)).map((m) => m.id), step: 'acc-mission' }))}>{p.name}</button>
+              <SafeButton key={p.id} cls="option" onClick={() => up((u) => ({ ...u, target: p.id, choices: accuseChoices(u.k!, p.id, missionPool(p.mission)).map((m) => m.id), step: 'acc-mission' }))}>{p.name}</SafeButton>
             ))}
           </div>
         </div>
@@ -171,14 +171,14 @@ export function Coup({ S, set }: Props) {
           <h3>{T.coup.whatMission(acc.name)}</h3>
           <div class="options">
             {ui.choices.map((id) => (
-              <button key={id} class="option" onClick={() => {
+              <SafeButton key={id} cls="option" onClick={() => {
                 const res = killerAccuse(k, me.id, acc.id, id, MISSIONS, Date.now());
                 up((u) => dash({ ...u, k: res.state }));
                 const after = res.state.players.find((p) => p.id === me.id)!;
                 toast(res.success
                   ? T.coup.unmaskedToast(acc.name, me.name)
                   : after.alive ? T.coup.lostShield(me.name) : T.coup.accuserOut(me.name));
-              }}><span lang={textLang(id)}>{mission(id)}</span></button>
+              }}><span lang={textLang(id)}>{mission(id)}</span></SafeButton>
             ))}
           </div>
         </div>
@@ -239,8 +239,8 @@ export function Coup({ S, set }: Props) {
           <div class="log">{(feats.length > 0 ? feats : k.log.slice(1)).map((l, i) => <div key={i}>{l.at - k.startedAt >= 60000 && <strong>+{since(k.startedAt, l.at)} </strong>}{logText(l)}</div>)}</div>
         </div>
         <div class="row sticky-cta">
-          <button class="btn grow" onClick={() => up((u) => ({ ...u, step: 'setup', k: null }))}>{T.coup.newGame}</button>
-          <button class="ghost grow" onClick={() => set((s) => ({ ...s, screen: 'home', coup: { ...ui, step: 'setup', k: null } }))}>{T.coup.home}</button>
+          <SafeButton key="new" cls="btn grow" onClick={() => up((u) => ({ ...u, step: 'setup', k: null }))}>{T.coup.newGame}</SafeButton>
+          <SafeButton key="home" cls="ghost grow" onClick={() => set((s) => ({ ...s, screen: 'home', coup: { ...ui, step: 'setup', k: null } }))}>{T.coup.home}</SafeButton>
         </div>
         <Offer S={S} set={set} pack="culottees" />
       </div>
@@ -292,7 +292,7 @@ function Dash({ k, quit, alive, ghosts, act, flash, end }: {
       </div>
       {askEnd ? (
         <div class="row sticky-cta">
-          <button class="btn red grow" onClick={end}>{T.coup.endNow}</button>
+          <SafeButton key="end" cls="btn red grow" onClick={end}>{T.coup.endNow}</SafeButton>
           <button class="ghost grow" onClick={() => setAskEnd(false)}>{T.coup.cancel}</button>
         </div>
       ) : <button class="ghost" style={{ width: '100%' }} onClick={() => setAskEnd(true)}>{T.coup.endGame}</button>}

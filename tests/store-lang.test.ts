@@ -21,7 +21,7 @@ describe('a save of the French-only release, loaded by the multilingual one', ()
       seen: { mytho: ['f-1', 'f-2'] },
       stats: { firstOpen: 1, opens: 9, games: { mytho: 3 }, paywall: {}, purchases: {}, interests: {}, shares: 2 },
       review: { finished: 4, askedAt: 12 }, reminderAt: 99,
-      meche: { step: 'intro' },
+      meche: { step: 'setup', mode: 'solo', levels: ['facile'], custom: [], mute: false, s: null, elapsed: 0 },
     };
     const disk = new Map([['complices.v1', JSON.stringify(production)]]);
     vi.stubGlobal('localStorage', { getItem: (k: string) => disk.get(k) ?? null, setItem: (k: string, v: string) => disk.set(k, v) });

@@ -26,9 +26,19 @@ const AMBS: Ambiance[] = ['auto', 'salon', 'jour'];
 
 export function Home({ S, set }: Props) {
   const first = S.stats.opens <= 2 && S.players.length === 0;
+  const [langOpen, setLangOpen] = useState(false);
+  const langPicker = (id: string) => (
+    <>
+      <Radios id={id} cls="amb langs" title={T.common.langLabel} options={LANG_SETTINGS} value={S.lang}
+        label={(v) => (v === 'auto' ? T.common.langAuto : ENDONYM[v])} langOf={(v) => (v === 'auto' ? undefined : HTML_LANG[v])}
+        onPick={(l) => set((s) => ({ ...s, lang: l }))} />
+      {S.lang === 'auto' && <p class="hint lang-hint">{withLang(T.common.langAutoHint(ENDONYM[lang]), [ENDONYM[lang]], HTML_LANG[lang])}</p>}
+    </>
+  );
   const go = (screen: 'players' | 'join' | 'shop') => set((s) => ({ ...s, screen }));
   return (
-    <div>
+    <div class="home">
+      <button class="langpill" aria-haspopup="dialog" aria-label={T.home.langPill(lang.toUpperCase(), ENDONYM[lang])} onClick={() => setLangOpen(true)}>{lang.toUpperCase()}</button>
       <div class="brand">
         <Logo />
         <h1>Complices</h1>
@@ -64,13 +74,18 @@ export function Home({ S, set }: Props) {
       {!STORE && <p class="disclaimer">{T.demo.disclaimer}</p>}
       <Radios id="amb-label" cls="amb" title={T.home.ambLabel} options={AMBS} value={S.amb} label={(v) => T.home.amb[v]}
         onPick={(amb) => set((s) => ({ ...s, amb }))} />
-      <Radios id="lang-label" cls="amb langs" title={T.common.langLabel} options={LANG_SETTINGS} value={S.lang}
-        label={(v) => (v === 'auto' ? T.common.langAuto : ENDONYM[v])} langOf={(v) => (v === 'auto' ? undefined : HTML_LANG[v])}
-        onPick={(l) => set((s) => ({ ...s, lang: l }))} />
-      {S.lang === 'auto' && <p class="hint lang-hint">{withLang(T.common.langAutoHint(ENDONYM[lang]), [ENDONYM[lang]], HTML_LANG[lang])}</p>}
+      {langPicker('lang-label')}
       {__NET__ === 'native' && <Reminder S={S} set={set} />}
       <LegalLinks />
       <p class="signature">{STORE ? 'by TheLeXaa' : 'beta by TheLeXaa'}</p>
+      {langOpen && (
+        <Sheet label={T.common.langLabel} onClose={() => setLangOpen(false)}>
+          <div class="stack">
+            {langPicker('lang-sheet-label')}
+            <button class="btn block" onClick={() => setLangOpen(false)}>{T.home.done}</button>
+          </div>
+        </Sheet>
+      )}
     </div>
   );
 }
@@ -97,8 +112,8 @@ export function Players({ S, set }: Props) {
         <h2>{T.home.whoPlays}</h2>
         {S.players.length === 0 && <p>{T.home.typeNames}</p>}
         {S.players.map((p) => (
-          <div class="row between" key={p.id}>
-            <Chip p={p} />
+          <div class="row between player-row" key={p.id}>
+            <Chip p={p} fit />
             <button class="link" onClick={() => set((s) => ({ ...s, players: s.players.filter((x) => x.id !== p.id) }))} aria-label={T.home.removeName(p.name)}>{T.home.remove}</button>
           </div>
         ))}
@@ -170,7 +185,7 @@ function useStoreFront(set: SetS) {
       if (r === 'empty') return T.shop.nothingToRestore;
       return r === 'error' ? T.shop.restoreFailed : '';
     }),
-    manage: () => run(async () => ((await iap.manageSubscriptions()) ? '' : T.shop.manageFailed)),
+    manage: () => run(async () => ((await iap.manageSubscriptions()) ? '' : T.shop.manageFailed(T.shop.account(iap.platform())))),
   };
 }
 type StoreFront = ReturnType<typeof useStoreFront>;
@@ -202,7 +217,13 @@ function Plus({ S, store, quiet }: { S: Props['S']; store: StoreFront; quiet?: b
     <div class="stack">
       <h3>{PLUS.name}</h3>
       <p>{PLUS.desc}</p>
-      {price && !active && <p><strong>{trial ? T.shop.trialPrice(price) : T.shop.yearPrice(price)}</strong></p>}
+      {/* The amount billed is the most visible price; the free trial comes second (Apple 3.1.2(c)). */}
+      {price && !active && (
+        <div>
+          <p class="billed">{T.shop.yearPrice(price)}</p>
+          {trial && <p class="muted"><small>{T.shop.trialPrice(price)}</small></p>}
+        </div>
+      )}
       {active ? (
         <>
           <span class="owned">{T.shop.subActive}</span>
@@ -214,7 +235,7 @@ function Plus({ S, store, quiet }: { S: Props['S']; store: StoreFront; quiet?: b
         </button>
       )}
       <p class="muted"><small>
-        {T.shop.renewTerms(trial)}
+        {T.shop.renewTerms(trial, T.shop.account(iap.platform()))}
       </small></p>
       {!active && <ManageButton store={store} cls="link" />}
       {/* In the shop these links are at the bottom of the page; the sheet needs its own. */}
@@ -372,11 +393,15 @@ function PaywallView({ S, set, store }: Props & { store?: StoreFront }) {
       )}
     </div>
   );
+  const own = store ? store.price(pack) : pack.price;
   return (
     <Sheet label={T.shop.unlockLabel(pack.name)} onClose={close}>
       <div class="stack">
         <span class="pill">{pack.game}</span>
-        <h3>{pack.name}</h3>
+        <div class="row between sheet-head">
+          <h3>{pack.name}</h3>
+          {own && <span class="price">{own}</span>}
+        </div>
         {/* Opened in the middle of a game: the one-evening pass for the whole table comes first. */}
         <p><strong>{T.shop.forEveryone(pass.name)}</strong></p>
         {STORE && store ? (

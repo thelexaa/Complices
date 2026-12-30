@@ -1,3 +1,4 @@
+import type { JSX } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Player } from '../core/mytho';
@@ -10,6 +11,7 @@ import { Dot } from './Dot';
 
 /** One buzz when it appears on screen (a stamp, an explosion, the end of a countdown). */
 export function Haptics({ kind }: { kind: Haptic }) {
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, on mount: the kind of a mounted element never changes
   useEffect(() => { void haptic(kind); }, []);
   return null;
 }
@@ -96,7 +98,16 @@ export function ArmedButton({ delay = 1200, cls = 'btn block', focus = true, onC
   const btn = useRef<HTMLButtonElement>(null);
   // Like `Pass`: the focus lands on the button once it can be used (a screen with no title has none to take it).
   useEffect(() => { if (armed && focus) btn.current?.focus({ preventScroll: true }); }, [armed, focus]);
-  return <button ref={btn} class={cls + (armed ? '' : ' arming')} style={`--arm:${delay}ms`} disabled={!armed} onClick={() => { if (armed) { void haptic('light'); onClick(); } }}>{children}</button>;
+  return <button ref={btn} class={cls + (armed ? '' : ' arming')} style={{ '--arm': `${delay}ms` }} disabled={!armed} onClick={() => { if (armed) { void haptic('light'); onClick(); } }}>{children}</button>;
+}
+
+/**
+ * A button that takes the place of another one (reveal, then confirm): armed after a short delay, so the
+ * second tap of a double tap does nothing. Give it a `key` when its neighbour in the code is one too.
+ */
+export function SafeButton({ cls, disabled, style, onClick, children }: { cls: string; disabled?: boolean; style?: JSX.CSSProperties; onClick: () => void; children: ComponentChildren }) {
+  const armed = useArmed(600);
+  return <button class={cls + (armed ? '' : ' arming')} style={{ ...style, '--arm': '600ms' }} disabled={!armed || disabled} onClick={() => { if (armed) onClick(); }}>{children}</button>;
 }
 
 let lastTap = 0;
@@ -128,9 +139,9 @@ export function Pass({ p, why, onReady, cta, onPause, sub }: { p: Player; why?: 
     <div class="passwrap">
       <div class="ticket" role="region" aria-label={T.common.passToName(p.name)}>
         <div class="to">{T.common.passTo}</div>
-        <div class="name" role="heading" aria-level={sub ? 2 : 1} style={`--n:${Math.max(6, Array.from(p.name).length)}`}><FitName>{p.name}</FitName></div>
+        <div class="name" role="heading" aria-level={sub ? 2 : 1} style={{ '--n': Math.max(6, Array.from(p.name).length) }}><FitName>{p.name}</FitName></div>
         <div class="hint"><Dot p={p} size={72} />{why ?? T.common.passHint}</div>
-        <button ref={btn} class={'btn block lg' + (armed ? '' : ' arming')} style="--arm:650ms" disabled={!armed} onClick={() => { if (armed) { void haptic('light'); onReady(); } }}>{cta ?? T.common.itsMe(p.name)}</button>
+        <button ref={btn} class={'btn block lg' + (armed ? '' : ' arming')} style={{ '--arm': '650ms' }} disabled={!armed} onClick={() => { if (armed) { void haptic('light'); onReady(); } }}>{cta ?? T.common.itsMe(p.name)}</button>
       </div>
       {/* Armed like the main button: a double tap on the previous screen must not land here. */}
       {onPause && <button class="link center" style={{ alignSelf: 'center' }} disabled={!armed} onClick={() => armed && onPause()}>{T.common.pauseHome}</button>}
@@ -246,6 +257,7 @@ export function Radios<V extends string>({ id, cls, title, options, value, label
 
 export function Toast({ msg, onDone }: { msg: string; onDone: () => void }) {
   // Long messages stay longer: they are often read aloud to the group.
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- restarting the timer on a new callback would keep the toast up for ever
   useEffect(() => { const t = setTimeout(onDone, Math.min(5000, Math.max(2800, msg.length * 65))); return () => clearTimeout(t); }, [msg]);
   return <div class="toast" role="status">{msg}</div>;
 }
@@ -331,6 +343,7 @@ export const byId = (players: Player[], id: string | undefined) => players.find(
  */
 export function QuitTop({ title, onQuit, onPause, label, onAsk }: { title: string; onQuit: () => void; onPause?: () => void; label?: string; /** The question is open: a running clock must wait. */ onAsk?: (open: boolean) => void }) {
   const [ask, setAsk] = useState(false);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- only a change of `ask` is reported, not a new callback
   useEffect(() => { onAsk?.(ask); }, [ask]);
   return (
     <>

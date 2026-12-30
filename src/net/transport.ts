@@ -30,7 +30,7 @@ export function localTransport(room: string, selfId: string): Transport {
   const list = (): Peer[] => [{ id: selfId, isMe: true, presence: mine }, ...[...others].map(([id, v]) => ({ id, isMe: false, presence: v.presence }))];
   const notify = () => { const l = list(); listeners.forEach((f) => f(l)); };
   const send = () => bc.postMessage({ from: selfId, presence: mine });
-  bc.onmessage = (e) => {
+  bc.addEventListener('message', (e) => {
     const { from, presence, bye } = e.data ?? {};
     if (!from || from === selfId) return;
     if (bye) { others.delete(from); notify(); return; }
@@ -39,7 +39,7 @@ export function localTransport(room: string, selfId: string): Transport {
     others.set(from, { presence, at: Date.now() });
     if (!prev) send();
     if (!prev || JSON.stringify(prev.presence) !== JSON.stringify(presence)) notify();
-  };
+  });
   const beat = setInterval(() => {
     send();
     const now = Date.now();

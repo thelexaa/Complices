@@ -120,8 +120,8 @@ async function main() {
   await page.waitForTimeout(1300);
   await shot(page, '10-synchro-count');
   await page.getByRole('heading', { name: 'Même mot ?' }).waitFor({ timeout: 5000 });
-  await page.getByPlaceholder(/Mot d/).first().fill('soleil');
-  await page.getByPlaceholder(/Mot d/).nth(1).fill('mer');
+  await page.getByLabel(/^Mot d/).first().fill('soleil');
+  await page.getByLabel(/^Mot d/).nth(1).fill('mer');
   await click(page, 'Pas le même');
   await shot(page, '11-synchro-second');
   await click(page, '3, 2, 1');

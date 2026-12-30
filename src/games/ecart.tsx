@@ -5,7 +5,7 @@ import { aloneEligible, ecartGuess, ecartNew, ecartResolve, ecartRound, ranking,
 import { DILEMMAS } from '../content/ecart';
 import { T } from '../i18n';
 import type { Props } from '../store';
-import { beep, byId, Chip, ContentLangNote, Lumieres, Podium, QuitTop, Scores, textLang, Top } from '../ui/kit';
+import { beep, byId, Chip, ContentLangNote, Lumieres, Podium, QuitTop, Scores, textLang, Top, SafeButton } from '../ui/kit';
 
 export interface EcartUI {
   step: 'setup' | 'guess' | 'count' | 'actual' | 'alone' | 'result' | 'end';
@@ -90,7 +90,7 @@ export function Ecart({ S, set }: Props) {
     <div class="stack">
       {d.setup && <p class="ecart-setup" lang={d.level === 'perso' ? undefined : textLang(d.id)}>{d.setup}</p>}
       <div class="ecart-card a"><span class="kind">A</span><br /><span lang={d.level === 'perso' ? undefined : textLang(d.id)}>{d.a}</span></div>
-      <p class="ecart-ou">{T.ecart.or}</p>
+      <p class="ecart-ou sr">{T.ecart.or}</p>
       <div class="ecart-card b"><span class="kind">B</span><br /><span lang={d.level === 'perso' ? undefined : textLang(d.id)}>{d.b}</span></div>
     </div>
   );
@@ -139,7 +139,7 @@ export function Ecart({ S, set }: Props) {
             {others.map((p) => <button key={p.id} class="option" onClick={() => done(p.id)}><Chip p={p} /></button>)}
           </div>
         </div>
-        <button class="btn paper-btn block sticky-cta" onClick={() => done(null)}>{T.ecart.nobody}</button>
+        <SafeButton key="nobody" cls="btn paper-btn block sticky-cta" onClick={() => done(null)}>{T.ecart.nobody}</SafeButton>
       </div>
     );
   }
@@ -162,9 +162,9 @@ export function Ecart({ S, set }: Props) {
           {al && <p>{T.ecart.aloneGain(al.name, h.aloneGain)}</p>}
         </div>
         <div class="paper"><Scores players={pl} scores={st.scores} gains={gains} /></div>
-        <button class="btn pink block sticky-cta" onClick={() => go((u, seen) => u.s.over ? { ...u, step: 'end' } : { ...u, s: ecartRound(u.s, poolOf(u), Math.random, seen), step: 'guess', rerolls: 0 })}>
+        <SafeButton key="next" cls="btn pink block sticky-cta" onClick={() => go((u, seen) => u.s.over ? { ...u, step: 'end' } : { ...u, s: ecartRound(u.s, poolOf(u), Math.random, seen), step: 'guess', rerolls: 0 })}>
           {st.over ? T.ecart.seePodium : st.index === st.total - 1 ? T.ecart.lastRound : T.ecart.nextRound}
-        </button>
+        </SafeButton>
       </div>
     );
   }
@@ -179,8 +179,8 @@ export function Ecart({ S, set }: Props) {
         {ranked.length > 3 && <Scores players={ranked.slice(3).map((r) => r.player)} of={ranked.map((r) => r.player)} scores={st.scores} />}
       </div>
       <div class="stack sticky-cta">
-        <button class="btn pink block" onClick={() => set((s) => ({ ...s, ecart: { ...ui, step: 'setup', s: ecartNew(s.players, ui.rpp) } }))}>{T.ecart.again}</button>
-        <button class="btn paper-btn block" onClick={() => set((s) => ({ ...s, screen: 'home', ecart: { ...ui, step: 'setup', s: ecartNew(s.players, ui.rpp) } }))}>{T.ecart.homeBtn}</button>
+        <SafeButton key="again" cls="btn pink block" onClick={() => set((s) => ({ ...s, ecart: { ...ui, step: 'setup', s: ecartNew(s.players, ui.rpp) } }))}>{T.ecart.again}</SafeButton>
+        <SafeButton key="home" cls="btn paper-btn block" onClick={() => set((s) => ({ ...s, screen: 'home', ecart: { ...ui, step: 'setup', s: ecartNew(s.players, ui.rpp) } }))}>{T.ecart.homeBtn}</SafeButton>
       </div>
     </div>
   );
@@ -204,7 +204,7 @@ function Stepper({ n, max, set, less, more }: { n: number; max: number; set: (n:
 function Guess({ head, cards, who, max, other, onDone }: { head: JSX.Element; cards: JSX.Element; who: string; max: number; other?: () => void; onDone: (n: number) => void }) {
   const [n, setN] = useState(Math.floor(max / 2));
   return (
-    <div class="stack-lg">
+    <div class="stack-lg ecart-guess">
       {head}
       {cards}
       {other && <button class="ghost center" onClick={other}>{T.ecart.otherDilemma}</button>}
@@ -212,7 +212,7 @@ function Guess({ head, cards, who, max, other, onDone }: { head: JSX.Element; ca
         <h2>{T.ecart.howManyA(who)}</h2>
         <Stepper n={n} max={max} set={setN} less={T.ecart.fewerA} more={T.ecart.moreA} />
       </div>
-      <button class="btn pink block sticky-cta" onClick={() => onDone(n)}>{T.ecart.guessDone}</button>
+      <SafeButton key="guess" cls="btn pink block sticky-cta" onClick={() => onDone(n)}>{T.ecart.guessDone}</SafeButton>
     </div>
   );
 }
@@ -242,6 +242,7 @@ function Countdown({ onDone }: { onDone: () => void }) {
       setTimeout(onDone, 3600),
     ];
     return () => ts.forEach(clearTimeout);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the count-down is timed once, on mount
   }, []);
   return (
     <div class="center" aria-live="assertive">

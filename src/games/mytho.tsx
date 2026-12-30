@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import {
   castVote, isLastRound, newGame, nextQuestion, ranking, revealOrder, scoreRound, startRound, startVote, submitAnswer,
   voters, type MythoState, type Player, type Question,
@@ -9,7 +9,7 @@ import { findByDecoy, QUESTIONS, questionLang } from '../content/mytho';
 import { owns, type Props, type Store } from '../store';
 import { Offer } from '../ui/screens';
 import { canShareFiles, ONLINE, share } from '../native';
-import { byId, Chip, ContentLangNote, FitName, Haptics, Lumieres, Pass, Podium, QText, QuitTop, Scores, tapOnce, textLang, Top, withLang } from '../ui/kit';
+import { byId, Chip, ContentLangNote, FitName, Haptics, Lumieres, Pass, Podium, QText, QuitTop, Scores, tapOnce, textLang, Top, withLang, SafeButton } from '../ui/kit';
 import { mask, maskNames, shareCard, shareFonts, PUBLIC_URL } from '../ui/share';
 import { storeUrl } from '../native/links';
 
@@ -166,6 +166,7 @@ export function ShareButton({ url, name, onShare }: { url: string; name: string;
       if (alive && canShareFiles([f])) setFile(f);
     }).catch(() => {});
     return () => { alive = false; };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the file is made again only for a new image
   }, [url]);
   if (!file) return null;
   return (
@@ -183,7 +184,7 @@ export function winLine(ranked: { player: Player; score: number }[]): string {
   return top.length > 1 ? T.mytho.winTie(top.map((r) => r.player.name)) : T.mytho.win(ranked[0].player.name);
 }
 
-export function ShareBlock({ game, color, ranked, quote, onShare }: { game: string; color: string; ranked: { player: Player; score: number }[]; quote?: { label: string; text: string }; onShare?: () => void }) {
+export function ShareBlock({ game, color, ranked, quote: best, onShare }: { game: string; color: string; ranked: { player: Player; score: number }[]; quote?: { label: string; text: string }; onShare?: () => void }) {
   const [names, setNames] = useState(false);
   // The drawing waits for the fonts; once they are there it is drawn a second time.
   const [fonts, setFonts] = useState(0);
@@ -191,17 +192,23 @@ export function ShareBlock({ game, color, ranked, quote, onShare }: { game: stri
   // Title and rows come from the same list: hidden names stay hidden everywhere on the image.
   const shown = names ? ranked : ranked.map((r) => ({ ...r, player: { ...r.player, name: mask(r.player.name) } }));
   const headline = winLine(shown);
-  const url = useMemo(
-    () => {
-      // Names unchecked: the quote must not show a first name either.
-      const hide = (t: string) => (names ? t : maskNames(t, ranked.map((r) => r.player.name)));
-      return shareCard({
-        game, color, headline, lines: shown.map((r) => ({ name: r.player.name, score: T.common.pts(r.score) })),
-        quote: quote && { label: hide(quote.label), text: hide(quote.text) },
-      });
-    },
-    [names, ranked, headline, quote?.label, quote?.text, fonts],
-  );
+  const hide = (t: string) => (names ? t : maskNames(t, ranked.map((r) => r.player.name)));
+  const input = {
+    game, color, headline, lines: shown.map((r) => ({ name: r.player.name, score: T.common.pts(r.score) })),
+    // Names unchecked: the quote must not show a first name either.
+    quote: best && { label: hide(best.label), text: hide(best.text) },
+  };
+  // Drawn after the podium has painted, and again only when what it shows changes.
+  const [url, setUrl] = useState('');
+  const key = JSON.stringify(input);
+  useEffect(() => {
+    let alive = true;
+    // Never the previous image meanwhile: it may show names that were just hidden.
+    setUrl('');
+    const t = setTimeout(() => void shareCard(input).then((u) => { if (alive) setUrl(u); }), 50);
+    return () => { alive = false; clearTimeout(t); };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `input`; `fonts` is not read, it redraws once the fonts are loaded
+  }, [key, fonts]);
   return (
     <details class="paper sharecard">
       <summary><strong>{T.mytho.shareTitle}</strong></summary>
@@ -239,7 +246,7 @@ export function Mytho({ S, set }: Props) {
           <QuestionCard qid={r.question.id} text={r.text} kind={r.question.kind} index={r.index} total={g.total} target={byId(g.players, r.targetId)} />
           <p class="center">{T.mytho.introText(r.targetId ? String(byId(g.players, r.targetId)?.name) : undefined)}</p>
           {r.targetId && <p class="center"><small>{T.mytho.introTarget}</small></p>}
-          <button class="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'pass' }))}>{T.mytho.letsWrite}</button>
+          <SafeButton key="write" cls="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'pass' }))}>{T.mytho.letsWrite}</SafeButton>
           <button class="ghost" style={{ width: '100%' }} onClick={() => set((s) => nextMytho(s, { ...s.mytho!, game: { ...s.mytho!.game!, round: null } }))}>{T.mytho.changeQuestion}</button>
         </div>
       );
@@ -272,10 +279,10 @@ export function Mytho({ S, set }: Props) {
             <h2>{T.mytho.allInTitle}</h2>
             <p>{T.mytho.allInText}</p>
           </div>
-          <button class="btn block sticky-cta" onClick={() => up((u) => {
+          <SafeButton key="vote" cls="btn block sticky-cta" onClick={() => up((u) => {
             const game = startVote(u.game!);
             return { ...u, game, order: rotate(voters(game), game.history.length + 1), turn: 0, step: 'vpass' };
-          })}>{T.mytho.goVote}</button>
+          })}>{T.mytho.goVote}</SafeButton>
         </div>
       );
     case 'vpass':
@@ -309,9 +316,9 @@ export function Mytho({ S, set }: Props) {
           {quit}
           <QuestionCard qid={r.question.id} compact text={r.text} kind={r.question.kind} index={r.index} total={g.total} />
           <RevealCard qid={r.question.id} key={ui.rev} item={item} kind={r.question.kind} source={r.question.source} note={r.question.note} caveat={r.question.caveat} />
-          <button class="btn block sticky-cta" onClick={tapOnce(() => up((u) => (u.rev !== ui.rev ? u : { ...u, rev: u.rev + 1, step: last ? 'scores' : 'reveal' })))}>
+          <SafeButton key="reveal" cls="btn block sticky-cta" onClick={tapOnce(() => up((u) => (u.rev !== ui.rev ? u : { ...u, rev: u.rev + 1, step: last ? 'scores' : 'reveal' })))}>
             {last ? T.mytho.seePoints : T.mytho.nextAnswer}
-          </button>
+          </SafeButton>
           <p class="counter center">{T.mytho.revealCount(ui.rev + 1, items.length)}</p>
         </div>
       );
@@ -328,11 +335,11 @@ export function Mytho({ S, set }: Props) {
             {ignored.length > 0 && <p class="muted">{withLang(T.mytho.nobodyBelieved(ignored.map((o) => quote(lang, o.text))), ignored.filter((o) => answerLang(o.text, r.question)).map((o) => o.text), textLang(r.question.id))}</p>}
           </div>
           {isLastRound(g) ? (
-            <button class="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'end' }))}>{T.mytho.seePodium}</button>
+            <SafeButton key="podium" cls="btn block sticky-cta" onClick={() => up((u) => ({ ...u, step: 'end' }))}>{T.mytho.seePodium}</SafeButton>
           ) : (
-            <button class="btn block sticky-cta" onClick={() => set((s) => (s.mytho?.step === 'scores' ? nextMytho(s, s.mytho) : s))}>
+            <SafeButton key="next" cls="btn block sticky-cta" onClick={() => set((s) => (s.mytho?.step === 'scores' ? nextMytho(s, s.mytho) : s))}>
               {g.history.length === g.total - 1 ? T.mytho.lastRound : T.mytho.nextRound}
-            </button>
+            </SafeButton>
           )}
         </div>
       );
@@ -346,7 +353,7 @@ export function Mytho({ S, set }: Props) {
           <div class="paper stack">
             <h2 class="center">{T.mytho.podium}</h2>
             <Podium ranked={ranked} />
-            {ranked.length > 3 && <Scores players={ranked.slice(3).map((r) => r.player)} of={ranked.map((r) => r.player)} scores={g.scores} />}
+            {ranked.length > 3 && <Scores players={ranked.slice(3).map((x) => x.player)} of={ranked.map((x) => x.player)} scores={g.scores} />}
           </div>
           {g.best && (
             <div class="paper stack">
@@ -356,8 +363,8 @@ export function Mytho({ S, set }: Props) {
             </div>
           )}
           <div class="row sticky-cta">
-            <button class="btn grow" onClick={() => set((s) => nextMytho(s, { ...ui, game: newGame(s.players, ui.total) }))}>{T.mytho.replay}</button>
-            <button class="ghost grow" onClick={leave}>{T.common.home}</button>
+            <SafeButton key="again" cls="btn grow" onClick={() => set((s) => nextMytho(s, { ...ui, game: newGame(s.players, ui.total) }))}>{T.mytho.replay}</SafeButton>
+            <SafeButton key="home" cls="ghost grow" onClick={leave}>{T.common.home}</SafeButton>
           </div>
           <ShareBlock game={T.common.games.mytho} color="#ffd23a" ranked={ranked}
             quote={g.best ? { label: T.mytho.best, text: g.best.text } : undefined}

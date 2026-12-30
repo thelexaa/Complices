@@ -152,7 +152,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
   border: 2px solid var(--line-strong); background: transparent; color: var(--text); font-weight: 700;
 }
 .ghost:active { background: var(--surface-2); }
-.ghost[aria-pressed='true'] { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-border); }
+/* A selection is a setting, not an action: ink outline and tick, never amber (one amber button per screen). */
+.ghost[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 /* A tick before the label: a selection is never shown by colour alone. */
 .ghost[aria-pressed='true']::before, .option[aria-pressed='true']::before, .option[aria-checked='true']::before {
   content: ''; flex: none; width: 1.1em; height: 1.1em; background: currentColor;
@@ -206,6 +207,9 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 
 /* ---------- Home ---------- */
 
+.home { position: relative; }
+/* Quick way to the language setting, which is at the bottom of the page. */
+.langpill { position: absolute; top: 0; right: 0; min-width: 48px; min-height: 48px; padding: 0 12px; border: 2px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--text); font-weight: 700; font-size: 15px; cursor: pointer; }
 .brand { padding: 18px 0 4px; text-align: center; }
 .brand .logo { display: block; margin: 0 auto 6px; height: 64px; width: auto; }
 .brand h1 { font-size: clamp(48px, 15vw, 64px); color: var(--text); }
@@ -315,7 +319,7 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; min-height: 56px; padding: 12px 16px; cursor: pointer;
   border: 2px solid var(--line-strong); border-radius: 20px; background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 19px;
 }
-.option[aria-pressed='true'], .option[aria-checked='true'] { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-border); }
+.option[aria-pressed='true'], .option[aria-checked='true'] { border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 
 
 /* Reveal: one orchestrated moment */
@@ -359,6 +363,12 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .score-row .chip { flex: none; }
 .score-row .pts { white-space: nowrap; margin-left: auto; font-family: var(--display); font-weight: 800; font-size: 22px; }
 .score-row .gain { font-weight: 700; color: var(--ok); min-width: 3ch; text-align: right; }
+/* Small phones: a tied rank wraps in its own column instead of pushing the points to a second line. */
+@media (max-width: 370px) {
+  .score-row { gap: 6px; padding-inline: 8px; }
+  .score-row .rk { min-width: 2em; max-width: 3.6em; font-size: 13px; line-height: 1.15; }
+  .score-row .pts { font-size: 20px; }
+}
 
 .podium { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: 6px; text-align: center; margin: 14px 0; }
 .podium .step { border-radius: 20px 20px 4px 4px; background: var(--surface-2); color: var(--text); padding: 12px 2px; }
@@ -385,7 +395,7 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .sheet .link { margin-top: 12px; }
 .sheet .stack > .link:last-child { margin-top: 24px; }
 @keyframes sheetUp { from { transform: translateY(24px); opacity: 0; } }
-.toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 50; pointer-events: none; background: var(--toast-bg); color: var(--toast-fg); padding: 14px 18px; border-radius: 20px; max-width: calc(100% - 32px); font-size: 16px; font-weight: 600; box-shadow: var(--elev); }
+.toast { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 50; pointer-events: none; background: var(--toast-bg); color: var(--toast-fg); padding: 14px 18px; border-radius: 20px; max-width: calc(100% - 32px); font-size: 16px; font-weight: 600; box-shadow: var(--elev); }
 
 /* ---------- Synchro ---------- */
 
@@ -400,8 +410,10 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .meter > div { height: 100%; background: var(--gel); }
 
 /* The two words typed after a duel: one per line on a phone, so names and hints are not cut. */
-.duo .field { flex: 1 1 45%; }
-@media (max-width: 420px) { .duo .field { flex-basis: 100%; } }
+.duo { align-items: flex-end; }
+.duo label { flex: 1 1 45%; min-width: 0; }
+.duo label span { display: block; margin-bottom: 6px; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .duo label { flex-basis: 100%; } }
 
 /* ---------- Trait pour trait ---------- */
 
@@ -425,6 +437,13 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .choice-grid .pname { min-width: 0; overflow-wrap: normal; hyphens: manual; }
 
 /* ---------- Shop ---------- */
+
+/* What is billed: the largest price next to the subscription button. */
+.billed { margin: 0; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.15; }
+.sheet-head { flex-wrap: nowrap; align-items: baseline; }
+.sheet-head .price { flex: none; font-family: var(--display); font-weight: 800; font-size: 22px; }
+.player-row { flex-wrap: nowrap; }
+.player-row .chip { flex: 0 1 auto; }
 
 .pack { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
 .pack h3 { font-size: 20px; font-weight: 700; }
@@ -485,7 +504,11 @@ details > summary { min-height: 48px; display: flex; align-items: center; cursor
 button.btn.sticky-cta { box-shadow: 0 0 0 10px var(--bg), 0 18px 28px -6px color-mix(in srgb, var(--gel) 55%, transparent); }
 button.btn.sticky-cta[disabled] { box-shadow: 0 0 0 10px var(--bg); }
 .paper button.btn.sticky-cta, .paper button.btn.sticky-cta[disabled] { box-shadow: 0 0 0 10px var(--surface); }
-div.sticky-cta { padding: 12px 16px 10px; margin-inline: -16px; background: color-mix(in srgb, var(--bg) 96%, transparent); }
+/* Opaque, down to the screen edge: nothing scrolls through the labels of the pinned bar. */
+div.sticky-cta { padding: 12px 16px 10px; margin-inline: -16px; background: var(--bg); box-shadow: 0 10px 0 var(--bg); }
+div.sticky-cta .btn.paper-btn, button.btn.paper-btn.sticky-cta { background: var(--bg); }
+/* Two names or two verdicts side by side: the label gets the room, not the padding. */
+.row.sticky-cta .btn { padding-inline: 12px; }
 .stack-lg > .stack-lg { flex: 1; display: flex; flex-direction: column; }
 .stack-lg > .sticky-cta { margin-top: auto; }
 .stack-lg > :has(+ .sticky-cta) { margin-bottom: 22px; }

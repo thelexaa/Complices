@@ -104,6 +104,8 @@ export function fold(h: HostGame, peers: Peer[]): HostGame {
     const pr = peer.presence as Record<string, unknown>;
     if (pr.role !== 'guest' || typeof pr.cid !== 'string' || !/^c[a-z0-9]{1,16}$/.test(pr.cid)) continue;
     const cid = pr.cid;
+    // The host's cid is public (first of `pub().pl`): a guest announcing it must not speak for the host.
+    if (cid === next.lobby[0]?.id) continue;
     const owner = next.bind[cid];
     if (owner && owner !== peer.id && peers.some((x) => x.id === owner && !x.isMe && (x.presence as Record<string, unknown>).cid === cid)) continue;
     const other = Object.keys(next.bind).find((c) => c !== cid && next.bind[c] === peer.id);
@@ -152,9 +154,9 @@ export function pruneLobby(h: HostGame, peers: Peer[], hostId: string): HostGame
 
 export function pub(h: HostGame): Pub {
   const g = h.game;
-  const players = g ? g.players : h.lobby;
+  const seated = g ? g.players : h.lobby;
   const base: Pub = {
-    code: h.code, gid: h.gid, ph: 'lobby', pl: players.map((p) => ({ id: p.id, n: p.name, c: p.color, s: g?.scores[p.id] ?? 0 })),
+    code: h.code, gid: h.gid, ph: 'lobby', pl: seated.map((p) => ({ id: p.id, n: p.name, c: p.color, s: g?.scores[p.id] ?? 0 })),
     ri: 0, tot: h.total, q: '', k: 'fait', tg: '', dc: [], dn: [], fd: [], op: [], rv: [], rvi: 0, g: [], qid: '', best: null,
   };
   if (!g || !g.round) return base;

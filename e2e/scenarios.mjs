@@ -231,6 +231,76 @@ await scenario('Hors ligne après chargement : une manche de Synchro se joue', a
   await ctx.close();
 });
 
+/* A button that takes the place of another one: the second tap of a double tap (150 ms later, same spot) does nothing. */
+async function doubleTap(page, locator) {
+  await locator.click({ trial: true }); // waits until it is armed and in view
+  const box = await locator.boundingBox();
+  const at = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.click(...at);
+  await page.waitForTimeout(150);
+  await page.mouse.click(...at);
+  await page.waitForTimeout(300);
+}
+const PEOPLE = ['Ana', 'Bob', 'Cleo', 'Dan'].map((name, i) => ({ id: 'p' + i, name, color: ['#ff8a5b', '#5ec8ff', '#c6f168', '#ff7bc0'][i] }));
+async function seeded(state) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
+  await ctx.addInitScript((s) => { if (!localStorage.getItem('complices.v1')) localStorage.setItem('complices.v1', s); }, JSON.stringify({ v: 1, rev: 1, players: PEOPLE, ...state }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(BASE);
+  return { ctx, page };
+}
+const need = async (locator, what) => { if (!(await locator.count())) throw new Error(what); };
+
+await scenario('Double appui, Spécial Invités : la révélation n’est jamais sautée', async () => {
+  const answer = (i) => ({ playerId: 'p' + i, questionId: 'i-01', question: 'Question ?', text: 'réponse ' + i });
+  const show = [{ kind: 'qui', answer: answer(0) }, { kind: 'duel', question: 'Duel ?', left: answer(1), right: answer(2) }, { kind: 'qui', answer: answer(3) }];
+  const { ctx, page } = await seeded({ screen: 'invites', invites: { step: 'show', players: PEOPLE, common: [], personal: {}, answers: [], turn: 0, show, idx: 0, scores: {} } });
+  const button = (name) => page.getByRole('button', { name, exact: true });
+  await doubleTap(page, button('Révéler'));
+  await need(button('Personne n’a trouvé'), 'auteur : l’écran de révélation a été sauté');
+  await doubleTap(page, button('Personne n’a trouvé'));
+  await need(button('Révéler'), 'duel : la question suivante a été révélée toute seule');
+  await doubleTap(page, button('Révéler'));
+  await need(button('Bob'), 'duel : le vote a été sauté');
+  await ctx.close();
+});
+
+await scenario('Double appui, Grand Écart : ni le résultat ni le pronostic suivant ne sont sautés', async () => {
+  const { ctx, page } = await seeded({ screen: 'ecart' });
+  await click(page, 'Commencer');
+  await click(page, 'Pronostic fait');
+  const confirm = page.getByRole('button', { name: 'Valider', exact: true });
+  await confirm.waitFor({ timeout: 6000 });
+  await doubleTap(page, confirm);
+  const next = page.getByRole('button', { name: 'Manche suivante' });
+  await need(next, 'le résultat a été sauté');
+  await doubleTap(page, next);
+  await need(page.getByRole('button', { name: 'Pronostic fait' }), 'le pronostic a été validé sans être vu');
+  await ctx.close();
+});
+
+await scenario('Double appui, Synchro : le résultat n’est pas sauté', async () => {
+  const { ctx, page } = await seeded({ screen: 'synchro' });
+  await click(page, 'Premier duel');
+  await doubleTap(page, page.getByRole('button', { name: /^3, 2, 1/ }));
+  const same = page.getByRole('button', { name: 'Même mot !' });
+  await same.waitFor({ timeout: 6000 });
+  await doubleTap(page, same);
+  await need(page.getByRole('button', { name: 'Duel suivant' }), 'le résultat a été sauté');
+  await ctx.close();
+});
+
+await scenario('Double appui, Coup Monté : un nom n’en choisit pas un autre sur la grille suivante', async () => {
+  const k = { players: PEOPLE.map((p, i) => ({ ...p, target: 'p' + ((i + 1) % 4), mission: 'c-' + i, shields: 2, points: 0, alive: true })), level: 1, startedAt: Date.now(), doubleUntil: 0, usedMissions: [], log: [], over: false };
+  const { ctx, page } = await seeded({ screen: 'coup', coup: { step: 'who', intent: 'accuse', k, level: 1, turn: 0, sel: null, target: null, choices: [] } });
+  // The buttons of the grid that replaces this one ignore taps for a moment.
+  await page.locator('.choice-grid .option').first().click();
+  await page.getByRole('heading', { name: /qui te chasse/ }).waitFor();
+  if (!(await page.locator('.choice-grid .option').first().isDisabled())) throw new Error('la grille suivante accepte le second appui');
+  await ctx.close();
+});
+
 await browser.close();
 server.kill();
 for (const [s, n] of results) console.log(`${s}  ${n}`);

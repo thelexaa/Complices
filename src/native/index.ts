@@ -42,8 +42,8 @@ export function canShareFiles(files: File[]): boolean {
 
 const base64 = (file: Blob) => new Promise<string>((res, rej) => {
   const r = new FileReader();
-  r.onload = () => res(String(r.result).split(',')[1]);
-  r.onerror = () => rej(r.error);
+  r.addEventListener('load', () => res(String(r.result).split(',')[1]));
+  r.addEventListener('error', () => rej(r.error));
   r.readAsDataURL(file);
 });
 

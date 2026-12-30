@@ -1,5 +1,5 @@
 // Every screen of the app in fr, en and pt at 320, 360 and 390 px (dark), plus 390 px in the light theme:
-// no horizontal scroll, no clipped or spilling text, no word cut in two, no button over two lines, no raw key or
+// no horizontal scroll, no control hidden by the pinned bar (also at 375x667), no clipped or spilling text, no word cut in two, no button over two lines, no raw key or
 // unresolved parameter, no French left in en and pt, no Brazilian wording in pt. Then the language setting.
 // Local screens on the native build (with a fake Android store), online play and the demo shop on the web build.
 // Run after `vite build` of both (NET=peer and NET=native). Report: e2e/shots/i18n-sweep/report.json.
@@ -30,7 +30,7 @@ const servers = [serve(4191, 'native'), serve(4192, 'peer')];
 const LOCALES = { fr: 'fr-FR', en: 'en-US', pt: 'pt-PT' };
 const GAMES = ['mytho', 'meche', 'ecart', 'invites', 'synchro', 'trait', 'coup'];
 /** Widths and themes every checkpoint is audited at. */
-const VIEWS = [[320, 640, 'dark'], [360, 740, 'dark'], [390, 844, 'dark'], [390, 844, 'light']];
+const VIEWS = [[320, 640, 'dark'], [360, 740, 'dark'], [375, 667, 'dark'], [390, 844, 'dark'], [390, 844, 'light']];
 
 /** Interface words that must not show in en or pt (game content is translated, so it is covered too). */
 const FRENCH = ['accueil', 'boutique', 'joueur', 'joueurs', 'partie', 'téléphone', 'manche', 'suivant', 'suivante', 'valider', 'retour', 'débloquer', 'acheter',
@@ -53,6 +53,35 @@ function report(lang, type, sel, text, where, view) {
   a.where.add(where);
   if (view) a.views.add(view);
   anomalies.set(key, a);
+}
+
+/**
+ * Runs in the page. Every control can be brought clear of the pinned bar; on the guess of the Grand Écart,
+ * the question and the stepper are above it without scrolling (the bar would confirm a value never seen).
+ */
+function covered() {
+  const out = [];
+  if (document.querySelector('.sheet')) return out;
+  const bars = [...document.querySelectorAll('.sticky-cta')].filter((b) => b.checkVisibility());
+  if (!bars.length) return out;
+  const add = (type, el) => out.push({ type, sel: el.tagName.toLowerCase() + '.' + [...el.classList].join('.'), text: (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 80) });
+  const at = window.scrollY;
+  window.scrollTo(0, 0);
+  for (const el of document.querySelectorAll('.ecart-guess h2, .ecart-guess .ecart-stepper button')) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > Math.min(innerHeight, ...bars.map((b) => b.getBoundingClientRect().top))) add('not-in-first-view', el);
+  }
+  for (const el of document.querySelectorAll('main button, main input, main textarea, main a, main summary')) {
+    if (!el.checkVisibility({ visibilityProperty: true }) || el.closest('.sticky-cta, .sr')) continue;
+    el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    const r = el.getBoundingClientRect();
+    for (const y of [r.top + 4, r.top + r.height / 2, r.bottom - 4]) {
+      const hit = document.elementFromPoint(r.left + r.width / 2, y);
+      if (hit?.closest('.sticky-cta')) { add('under-pinned-bar', el); break; }
+    }
+  }
+  window.scrollTo(0, at);
+  return out;
 }
 
 /** Runs in the page. */
@@ -143,11 +172,25 @@ function detect({ lang, french, brazil, allowed }) {
     const s = raw.replace(/\{(nom|name|nome)\}/g, '');
     if (/\{\w*\}|(?<!\p{L})(undefined|NaN|null)(?!\p{L})|\[object|(?<!\p{L})(common|home|shop|mytho|meche|ecart|invites|synchro|trait|coup|demo)\.[a-z]\w+/u.test(s)) add('raw', el, raw);
     const clean = s.replace(new RegExp(allowed, 'g'), '');
-    if (lang !== 'fr' && !el.closest('.langs')) for (const w of find(french, clean)) add('french', el, `${w} : ${raw}`);
-    if (lang === 'pt') for (const w of find(brazil, clean)) add('brazil', el, `${w} : ${raw}`);
+    // Content dealt before a language switch stays in its language and says so (`lang`): its words are not judged here.
+    const own = el.closest('[lang]')?.lang.startsWith(lang) ?? true;
+    if (own && lang !== 'fr' && !el.closest('.langs')) for (const w of find(french, clean)) add('french', el, `${w} : ${raw}`);
+    if (own && lang === 'pt') for (const w of find(brazil, clean)) add('brazil', el, `${w} : ${raw}`);
     if (/This screen crashed|Este ecrã foi abaixo|écran a planté/.test(s)) add('crash', el, raw);
   }
   return out;
+}
+
+/**
+ * Runs in the page: measures only once it stands still. Fonts are asked for (a face not used yet is not
+ * awaited by `ready`), transitions and entrance animations are over, and the layout has been painted.
+ */
+async function settled() {
+  await Promise.all([...document.fonts].map((f) => f.load().catch(() => {})));
+  await document.fonts.ready;
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const ending = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity && a.playState === 'running');
+  await Promise.race([Promise.allSettled(ending.map((a) => a.finished)), new Promise((done) => setTimeout(done, 1500))]);
 }
 
 let shotNo = 0;
@@ -155,12 +198,11 @@ const shotDone = new Set();
 /** Audits the current screen at every width and theme; one 360 px capture per name and language. */
 async function audit(page, lang, where) {
   checked[lang] = (checked[lang] ?? 0) + 1;
-  await page.evaluate(() => document.fonts.ready);
   for (const [width, height, scheme] of VIEWS) {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-    await page.waitForTimeout(60);
-    const found = await page.evaluate(detect, { lang, french: FRENCH, brazil: BRAZIL, allowed: ALLOWED.source });
+    await page.evaluate(settled);
+    const found = [...await page.evaluate(detect, { lang, french: FRENCH, brazil: BRAZIL, allowed: ALLOWED.source }), ...await page.evaluate(covered)];
     for (const f of found) report(lang, f.type, f.sel, f.text, where, `${width}-${scheme}`);
     const name = where.replace(/[^a-z0-9]+/gi, '-');
     if (width === 360 && !shotDone.has(lang + name)) {
@@ -224,6 +266,10 @@ const home = async (page) => { await page.locator('.topbar button.back').click()
 async function menus(lang) {
   const { ctx, page } = await open(lang);
   await audit(page, lang, 'home empty');
+  await page.locator('.langpill').click();
+  await page.getByRole('dialog').waitFor();
+  await audit(page, lang, 'language sheet');
+  await closeSheet(page);
   await page.locator('.gamecard.g-mytho').click();
   await audit(page, lang, 'players empty');
   await page.locator('button.ghost').last().click(); // sample names
@@ -331,6 +377,8 @@ async function play(page, lang, game, done) {
       await page.keyboard.down(' ');
       await audit(page, lang, game + ' secret shown');
       await page.keyboard.up(' ');
+      // The key press is lost now and then (focus moved meanwhile): hold again until the screen counts it as seen.
+      for (let k = 0; k < 3 && await page.locator('button.sticky-cta').isDisabled(); k++) await page.getByTestId('hold').press(' ');
       await page.locator('button.sticky-cta').click();
     } else if (kind === '.drawer-banner') {
       const confirm = page.locator('.row .btn.nowrap');

@@ -4,7 +4,6 @@ import { lang, quote as quoted, T } from '../i18n';
 /** Public address of the game, printed on shared images. */
 export const PUBLIC_URL = 'https://thelexaa.github.io/Complices.beta.v1/';
 
-/** Draws a 9:16 share image and returns it as a data URL (shown in an <img> so people can long-press to save). */
 export interface ShareInput {
   game: string;
   color: string;
@@ -44,7 +43,11 @@ export function shareFonts(): Promise<unknown> {
 }
 void shareFonts();
 
-export function shareCard(input: ShareInput): string {
+/**
+ * Draws a 9:16 share image and gives it as a data URL (shown in an <img> so people can long-press to save).
+ * The PNG is encoded off the main thread (`toBlob`); '' when the canvas cannot draw.
+ */
+export async function shareCard(input: ShareInput): Promise<string> {
   const W = 1080, H = 1920;
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
@@ -112,7 +115,14 @@ export function shareCard(input: ShareInput): string {
   }
   ctx.font = `800 34px ${display}`;
   ctx.fillText(STORE ? 'by TheLeXaa' : 'beta by TheLeXaa', W / 2, footY + 115);
-  return c.toDataURL('image/png');
+  const png = await new Promise<Blob | null>((done) => c.toBlob(done, 'image/png'));
+  if (!png) return '';
+  return new Promise((done) => {
+    const r = new FileReader();
+    r.addEventListener('load', () => done(String(r.result)));
+    r.addEventListener('error', () => done(''));
+    r.readAsDataURL(png);
+  });
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

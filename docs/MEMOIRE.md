@@ -19,6 +19,14 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 - Contrôle `e2e/residue.mjs` dans `npm run check`. Pages légales en/pt dans `public/legal/en|pt/`.
 - Reste en français seul : demande d’accès aux photos d’iOS (`InfoPlist.strings` à créer).
 
+### Corrections après audit (30 décembre 2026, tour 1, partie code)
+
+- Sauvegarde : chaque tranche de jeu et les statistiques sont validées à la restauration ; le bouton de secours efface toutes les parties s’il est touché hors d’un jeu.
+- Double appui : un bouton qui en remplace un autre s’arme après 600 ms (`SafeButton`, ui/kit.tsx) ; scénarios dans `e2e/scenarios.mjs`.
+- Natif : meta CSP, et aucun fichier de `public/` dans `dist-native/`. iOS : région de développement `en`.
+- CI : `environment: release` sur les jobs qui signent (à protéger dans les réglages du dépôt), AAB non signé compilé à chaque envoi. **Actions pas encore épinglées par SHA** : à faire avec un accès à l’API GitHub des dépôts `actions/*`.
+- Limite connue : les questions de Spécial Invités ne sont pas des traductions une à une (identifiants sans correspondance entre langues) ; après un changement de langue, une question déjà posée peut revenir.
+
 ## Bêta multilingue (branche `beta/i18n`)
 
 - Depuis le 25 décembre 2026, une bêta en français, anglais (en-US) et portugais du Portugal vit à part : branche `beta/i18n`, dossier `complices-beta/` (worktree), app « Complices Beta » (`io.github.thelexaa.complices.beta`), achats simulés, CI `beta-android.yml` seule. Voir `BETA.md` et `docs/i18n.md` sur cette branche.
@@ -77,7 +85,7 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 - Jamais d'incitation à boire, de contact physique ou de gage humiliant.
 - Les prix sont des hypothèses à tester en soirée (voir le rapport d'audit, expériences de monétisation).
 - Ne pas mettre l'accent sur « sans alcool » dans la fiche ni le marketing, pour ne pas diviser la cible (décision de l'utilisateur, 25 décembre 2026). Le contenu reste sans alcool.
-- Achats validés sur le téléphone seulement, sans serveur : contournables, et un pack ou un pass à vie remboursé reste débloqué.
+- Achats validés sur le téléphone seulement, sans serveur : contournables. Remboursements : un pack ou un pass à vie n’est retiré que si le store le signale explicitement révoqué (`revocationDate`, iOS), jamais hors ligne ni sur une simple absence dans la liste, pour ne jamais priver un acheteur légitime. Google Play ne donne pas ce signal : sur Android, le contenu remboursé reste débloqué.
 - Retrait de « bêta » et « démo » dans le build natif, signature « by TheLeXaa » : validé par l’utilisateur le 25 décembre 2026.
 
 ## Limites connues

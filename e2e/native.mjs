@@ -3,7 +3,7 @@
 // Run after `npm run build:native`.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -65,6 +65,7 @@ async function main() {
   const open = async (init, url = BASE) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', locale: 'fr-FR' });
     if (init) await ctx.addInitScript(init);
+    await ctx.addInitScript(() => addEventListener('securitypolicyviolation', (e) => console.error(`CSP: ${e.violatedDirective} ${e.blockedURI}`)));
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
@@ -76,6 +77,9 @@ async function main() {
   console.log('• no online mode, a local game starts');
   let page = await open();
   await none(page, /Rejoindre/);
+  // The policy is there, and does not stop the app from reading back its own share image.
+  assert.match(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'), /default-src 'self'/);
+  assert.equal(await page.evaluate(() => fetch('data:text/plain,ok').then((r) => r.text())), 'ok');
   await page.screenshot({ path: SHOTS + 'native-home.png', fullPage: true });
   await page.locator('.gamecard.g-mytho').click();
   await click(page, 'Remplir avec 4 joueurs d’exemple');
@@ -147,6 +151,9 @@ async function main() {
   page = await shop({ packs: [], lifetime: true, subUntil: YEAR });
   await page.getByText('résilie-le').waitFor();
   await page.getByRole('button', { name: 'Gérer mon abonnement' }).waitFor();
+
+  // The app holds one page: nothing of the website's public folder.
+  assert.deepEqual(readdirSync(new URL('../dist-native/', import.meta.url)), ['index.html']);
 
   console.log('• no beta, demo or simulation wording in the native bundle');
   // The repository name in the site's address is not interface text.

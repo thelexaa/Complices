@@ -30,6 +30,17 @@ let current: Store;
 /** Screen plus the step of every game: changes whenever the player moves on. */
 const where = (s: Store) => s.screen + '|' + [s.mytho, s.trait, s.coup, s.invites, s.synchro, s.meche, s.ecart].map((x) => (x as { step?: string } | null)?.step ?? '').join('|');
 
+/** Every saved game, forgotten. Players and purchases stay. */
+const noGames = { ...Object.fromEntries(GAME_IDS.map((g) => [g, null])), host: null, guest: null } as Partial<Store>;
+
+/** What the rescue button forgets: the crashed game; from any other screen the culprit is unknown, so every game. */
+const rescue = (s: Store, crashed: Store['screen']): Store => ({
+  ...s,
+  ...(isGame(crashed) ? { [crashed]: null } : crashed === 'host' ? { host: null } : crashed === 'join' ? { guest: null } : noGames),
+  sheet: null,
+  screen: 'home',
+});
+
 /** Shown instead of a screen that crashed: the app stays usable and the faulty game can be reset. */
 function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => void; reset: () => void }) {
   return (
@@ -37,7 +48,7 @@ function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => 
       <div class="paper stack">
         <h1 class="display" style={{ fontSize: '30px' }}>{T.common.crashTitle}</h1>
         <p>{T.common.crashText}</p>
-        <button class="btn block" onClick={() => { set((s) => ({ ...s, ...(isGame(S.screen) ? { [S.screen]: null } : {}), host: S.screen === 'host' ? null : s.host, guest: S.screen === 'join' ? null : s.guest, screen: 'home' })); reset(); }}>
+        <button class="btn block" onClick={() => { set((s) => rescue(s, S.screen)); reset(); }}>
           {T.common.crashHome}
         </button>
       </div>
@@ -47,6 +58,18 @@ function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => 
 
 function App({ initial }: { initial: Store }) {
   const [S, setS] = useState<Store>(initial);
+  const set = (fn: (s: Store) => Store) => setS((prev) => {
+    let next = fn(prev);
+    // Leaving a game never leaves a secret on screen for whoever resumes it later.
+    if (prev.screen !== next.screen) next = privacyReset(next);
+    // A toast belongs to the screen or step that raised it: it goes when the screen or the step changes.
+    if (next.toast && next.toast === prev.toast && where(prev) !== where(next)) next = { ...next, toast: null };
+    // Time-based revision: two tabs that started from the same state never tie.
+    if (next !== prev) next = { ...next, rev: Math.max(prev.rev + 1, Date.now()) };
+    return next;
+  });
+  // The latest store, for callbacks that outlive a render (purchases, saves, hot snapshot).
+  // oxlint-disable-next-line react/react-compiler, react/globals
   current = S;
   // Before anything renders: `T` must be in the chosen language.
   // Auto follows the phone while the app is open.
@@ -94,16 +117,6 @@ function App({ initial }: { initial: Store }) {
   }), []);
   const game = isGame(S.screen) ? S.screen : S.screen === 'host' || S.screen === 'join' ? 'mytho' : S.screen === 'players' ? S.pending : null;
   useLayoutEffect(() => { if (game) document.body.dataset.game = game; else delete document.body.dataset.game; }, [game]);
-  const set = (fn: (s: Store) => Store) => setS((prev) => {
-    let next = fn(prev);
-    // Leaving a game never leaves a secret on screen for whoever resumes it later.
-    if (prev.screen !== next.screen) next = privacyReset(next);
-    // A toast belongs to the screen or step that raised it: it goes when the screen or the step changes.
-    if (next.toast && next.toast === prev.toast && where(prev) !== where(next)) next = { ...next, toast: null };
-    // Time-based revision: two tabs that started from the same state never tie.
-    if (next !== prev) next = { ...next, rev: Math.max(prev.rev + 1, Date.now()) };
-    return next;
-  });
 
   // Native app: purchases feed the entitlements, re-read from the store at start-up and on return.
   useEffect(() => {
@@ -127,15 +140,15 @@ function App({ initial }: { initial: Store }) {
   // Save shortly after changes (not on every keystroke), and right away when the page is hidden.
   // Throttled, not debounced: a stream of network updates must never postpone the save forever.
   const warned = useRef(false);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Set once another tab has written: from then on every change is saved immediately. */
   const otherTabs = useRef(false);
   useEffect(() => {
-    if (saveTimer.current !== null) return;
+    if (saveTimerRef.current !== null) return;
     // Another tab may be open: save at once so it never adopts an older state than ours.
     if (otherTabs.current) { save(current); return; }
-    saveTimer.current = setTimeout(() => {
-      saveTimer.current = null;
+    saveTimerRef.current = setTimeout(() => {
+      saveTimerRef.current = null;
       const ok = save(current);
       if (!ok && !warned.current) setS((s) => ({ ...s, toast: T.common.saveFailed }));
       // Warns again after a save that worked: the storage filled up a second time.
@@ -165,22 +178,22 @@ function App({ initial }: { initial: Store }) {
   }, []);
 
   // Test counters, focus for screen readers, screen kept awake during games.
-  const prevScreen = useRef(S.screen);
+  const prevScreenRef = useRef(S.screen);
   const step = [S.mytho, S.trait, S.coup, S.invites, S.synchro, S.meche, S.ecart].map((x) => (x as { step?: string } | null)?.step ?? '').join('|');
   useEffect(() => {
-    if (prevScreen.current !== S.screen && isGame(S.screen)) setS((s) => ({ ...s, stats: bump(s.stats, 'games', S.screen) }));
-    prevScreen.current = S.screen;
+    if (prevScreenRef.current !== S.screen && isGame(S.screen)) setS((s) => ({ ...s, stats: bump(s.stats, 'games', S.screen) }));
+    prevScreenRef.current = S.screen;
     window.scrollTo(0, 0);
     const h = document.querySelector<HTMLElement>('main h1');
     h?.focus({ preventScroll: true });
   }, [S.screen, step]);
   // Games played to the end, counted when an end screen appears (not when it is found again after a reload).
   const ended = finishedGames(S).join();
-  const prevEnded = useRef(ended);
+  const prevEndedRef = useRef(ended);
   useEffect(() => {
-    const before = prevEnded.current.split(',');
+    const before = prevEndedRef.current.split(',');
     const count = ended.split(',').filter((g) => g && !before.includes(g)).length;
-    prevEnded.current = ended;
+    prevEndedRef.current = ended;
     if (count) set((s) => ({ ...s, review: { ...s.review, finished: s.review.finished + count } }));
   }, [ended]);
   // Native app: the store rating is only asked on a podium, a group result with nothing secret on screen.
@@ -196,10 +209,10 @@ function App({ initial }: { initial: Store }) {
     }, 2500);
     return () => clearTimeout(t);
   }, [podium]);
-  const lastSheet = useRef<string | null>(null);
+  const lastSheetRef = useRef<string | null>(null);
   useEffect(() => {
-    if (S.sheet && S.sheet !== lastSheet.current) setS((s) => ({ ...s, stats: bump(s.stats, 'paywall', S.sheet!) }));
-    lastSheet.current = S.sheet;
+    if (S.sheet && S.sheet !== lastSheetRef.current) setS((s) => ({ ...s, stats: bump(s.stats, 'paywall', S.sheet!) }));
+    lastSheetRef.current = S.sheet;
   }, [S.sheet]);
   useWakeLock(isGame(S.screen) || S.screen === 'host' || S.screen === 'join');
 

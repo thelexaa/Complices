@@ -6,7 +6,7 @@ import { LANGS, type Lang } from '../src/i18n/core';
 import { setContentLang } from '../src/content';
 import { setTestContent } from '../src/content/localized';
 import { findQuestion, questionLang, QUESTIONS } from '../src/content/mytho';
-import { findMission, findSynchroRule, findTraitWord, missionPool, MISSIONS, SYNCHRO_RULES, TRAIT_WORDS } from '../src/content/others';
+import { findMission, findSynchroRule, findTraitWord, missionPool, MISSIONS, SYNCHRO_RULES, synchroRuleHere, TRAIT_WORDS } from '../src/content/others';
 
 describe('lookup after a language switch', () => {
   const fr = { q: QUESTIONS[0], m: MISSIONS[0], r: SYNCHRO_RULES[0], w: TRAIT_WORDS[0] };
@@ -66,5 +66,27 @@ describe('a language added later (fake es, in memory)', () => {
     expect(langAttr(q.id, 'fr')).toBe('es');
     expect(langAttr(q.id, es)).toBeUndefined();
     expect(localizedLangs('faits')).toContain('es');
+  });
+});
+
+describe('the Synchro rule picked in the setup list, after a language switch', () => {
+  afterAll(() => setContentLang('fr'));
+  it('stays the same twist, and comes back', () => {
+    for (const [fr, en, pt] of [['sr-un-mot', 'en-sr-one', 'pt-sr-uma-palavra'], ['sr-rien-manger', 'en-sr-food', 'pt-sr-sem-comida']]) {
+      setContentLang('en');
+      expect(synchroRuleHere(fr).id).toBe(en);
+      setContentLang('pt');
+      expect(synchroRuleHere(en).id).toBe(pt);
+      setContentLang('fr');
+      expect(synchroRuleHere(pt).id).toBe(fr);
+    }
+  });
+  it('keeps the place of a rule without a twin, and every twin exists', () => {
+    setContentLang('en');
+    expect(synchroRuleHere('sr-nom').id).toBe(SYNCHRO_RULES[3].id);
+    for (const l of LANGS) {
+      setContentLang(l);
+      for (const rule of SYNCHRO_RULES) expect(synchroRuleHere(rule.id)).toBe(rule);
+    }
   });
 });

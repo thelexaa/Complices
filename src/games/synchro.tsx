@@ -2,11 +2,11 @@ import type { JSX } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { compatibility, compatKey, duelScore, synchroNew, synchroNextPair, synchroRound, synchroStart, SYNCHRO_MAX, type SynchroState } from '../core/others';
 import { pick } from '../core/util';
-import { findSynchroRule, findSynchroWord, SYNCHRO_RULES, SYNCHRO_WORDS } from '../content/others';
+import { findSynchroRule, findSynchroWord, synchroRuleHere, SYNCHRO_RULES, SYNCHRO_WORDS } from '../content/others';
 import { T, lang, quote } from '../i18n';
 import type { Props } from '../store';
 import { idLang } from '../core/util';
-import { beep, byId, Chip, contentLang, ContentLangNote, Haptics, QuitTop, textLang, Top, withLang } from '../ui/kit';
+import { beep, byId, Chip, contentLang, ContentLangNote, Haptics, QuitTop, textLang, Top, withLang, SafeButton } from '../ui/kit';
 
 export interface SynchroUI {
   step: 'setup' | 'duel' | 'count' | 'judge' | 'result' | 'board';
@@ -21,8 +21,6 @@ const compatLabel = (score: number) => T.synchro.compat[compatKey(score)];
 
 /** Rule by id, in any language; an unknown value (old save holding a label) falls back to the first rule. */
 const ruleOf = (id: string) => findSynchroRule(id) ?? SYNCHRO_RULES[0];
-/** The rule picked in the setup list: one of the current language (the first after a language switch). */
-const picked = (id: string) => SYNCHRO_RULES.find((r) => r.id === id) ?? SYNCHRO_RULES[0];
 
 /** Draws a start word, preferring ids not seen yet, and records it in `seen.synchro`. */
 function drawStart(seen: string[]) {
@@ -45,7 +43,7 @@ export function Synchro({ S, set }: Props) {
     const u = st.synchro ?? ui;
     const d = drawStart(st.seen.synchro ?? []);
     const s = synchroStart(u.s, synchroNextPair(u.s));
-    return { ...st, seen: { ...st.seen, synchro: d.seen }, synchro: { ...u, s, step: 'duel', start: d.word, startId: d.id, rule: picked(u.rule).id } };
+    return { ...st, seen: { ...st.seen, synchro: d.seen }, synchro: { ...u, s, step: 'duel', start: d.word, startId: d.id, rule: synchroRuleHere(u.rule).id } };
   });
 
   if (ui.step === 'setup' || !c || !A || !B) {
@@ -66,7 +64,7 @@ export function Synchro({ S, set }: Props) {
           <button class="ghost" onClick={() => set((s) => ({ ...s, screen: 'players' }))}>{T.synchro.editPlayers}</button>
           <strong>{T.synchro.rule}</strong>
           <div class="options">
-            {SYNCHRO_RULES.map((r) => <button key={r.id} class="option" aria-pressed={picked(ui.rule).id === r.id} onClick={() => up((u) => ({ ...u, rule: r.id }))}><span lang={contentLang('synchro')}>{r.label}</span></button>)}
+            {SYNCHRO_RULES.map((r) => <button key={r.id} class="option" aria-pressed={synchroRuleHere(ui.rule).id === r.id} onClick={() => up((u) => ({ ...u, rule: r.id }))}><span lang={contentLang('synchro')}>{r.label}</span></button>)}
           </div>
         </div>
         <button class="btn pink block sticky-cta" disabled={!enough} onClick={() => set((s) => {
@@ -74,7 +72,7 @@ export function Synchro({ S, set }: Props) {
           const base = s.synchro && ids(s.synchro.s.players) === ids(s.players) ? s.synchro : { ...ui, s: synchroNew(s.players) };
           const st = synchroStart(base.s, synchroNextPair(base.s));
           const d = drawStart(s.seen.synchro ?? []);
-          return { ...s, seen: { ...s.seen, synchro: d.seen }, synchro: { ...base, rule: picked(ui.rule).id, s: st, step: 'duel', start: d.word, startId: d.id } };
+          return { ...s, seen: { ...s.seen, synchro: d.seen }, synchro: { ...base, rule: synchroRuleHere(ui.rule).id, s: st, step: 'duel', start: d.word, startId: d.id } };
         })}>{T.synchro.firstDuel}</button>
       </div>
     );
@@ -110,7 +108,7 @@ export function Synchro({ S, set }: Props) {
           )}
           <p><span class="pill" lang={textLang(ruleOf(ui.rule).id)}>{ruleOf(ui.rule).short}</span></p>
         </div>
-        <button class="btn pink block sticky-cta" onClick={() => { beep(523); up((u) => ({ ...u, step: 'count' })); }}>{T.synchro.go}</button>
+        <SafeButton key="go" cls="btn pink block sticky-cta" onClick={() => { beep(523); up((u) => ({ ...u, step: 'count' })); }}>{T.synchro.go}</SafeButton>
         <p class="counter center">{T.synchro.attempt(c.rounds + 1, SYNCHRO_MAX)}</p>
       </div>
     );
@@ -119,7 +117,7 @@ export function Synchro({ S, set }: Props) {
   if (ui.step === 'count') return <Countdown onDone={() => up((u) => ({ ...u, step: 'judge' }))} />;
 
   if (ui.step === 'judge') return <Judge key={c.rounds} a={A.name} b={B.name} quit={quit} onJudge={(m, wa, wb) => up((u) => {
-    const s = synchroRound(u.s, m, wa, wb, idLang(startId ?? '') ?? lang);
+    const s = synchroRound(u.s, m, wa, wb, startId ? idLang(startId) : lang);
     return { ...u, s, step: s.current!.success === null ? 'duel' : 'result' };
   })} />;
 
@@ -137,8 +135,8 @@ export function Synchro({ S, set }: Props) {
             <p class="muted">{withLang(T.synchro.chain([ui.start, ...c.words.map(([x, y]) => (x && y ? `${x} / ${y}` : x || y || '…'))]), [ui.start], startLang)}</p>
           )}
         </div>
-        <button class="btn pink block sticky-cta" onClick={newDuel}>{T.synchro.nextDuel}</button>
-        <button class="ghost" style={{ width: '100%' }} onClick={() => up((u) => ({ ...u, step: 'board' }))}>{T.synchro.board}</button>
+        <SafeButton key="duel" cls="btn pink block sticky-cta" onClick={newDuel}>{T.synchro.nextDuel}</SafeButton>
+        <SafeButton key="board" cls="ghost" style={{ width: '100%' }} onClick={() => up((u) => ({ ...u, step: 'board' }))}>{T.synchro.board}</SafeButton>
       </div>
     );
   }
@@ -159,7 +157,7 @@ export function Synchro({ S, set }: Props) {
           </div>
         ))}
       </div>
-      <button class="btn pink block sticky-cta" onClick={newDuel}>{T.synchro.nextDuel}</button>
+      <SafeButton key="duel" cls="btn pink block sticky-cta" onClick={newDuel}>{T.synchro.nextDuel}</SafeButton>
     </div>
   );
 }
@@ -174,6 +172,7 @@ function Countdown({ onDone }: { onDone: () => void }) {
       setTimeout(onDone, 3600),
     ];
     return () => ts.forEach(clearTimeout);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- the count-down is timed once, on mount
   }, []);
   return (
     <div class="passwrap center" aria-live="assertive">
@@ -193,8 +192,8 @@ function Judge({ a, b, onJudge, quit }: { a: string; b: string; onJudge: (match:
         <h2>{T.synchro.sameQuestion}</h2>
         <p class="muted">{T.synchro.optional}</p>
         <div class="row duo">
-          <input class="field grow" placeholder={T.synchro.wordOf(a)} value={wa} maxLength={30} onInput={(e) => setWa((e.target as HTMLInputElement).value)} />
-          <input class="field grow" placeholder={T.synchro.wordOf(b)} value={wb} maxLength={30} onInput={(e) => setWb((e.target as HTMLInputElement).value)} />
+          <label><span>{T.synchro.wordOf(a)}</span><input class="field" value={wa} maxLength={30} onInput={(e) => setWa((e.target as HTMLInputElement).value)} /></label>
+          <label><span>{T.synchro.wordOf(b)}</span><input class="field" value={wb} maxLength={30} onInput={(e) => setWb((e.target as HTMLInputElement).value)} /></label>
         </div>
       </div>
       <button class="btn mint block sticky-cta" onClick={() => onJudge(true, wa.trim(), wb.trim())}>{T.synchro.same}</button>

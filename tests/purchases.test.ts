@@ -194,6 +194,46 @@ describe('refresh and restore', () => {
   });
 });
 
+describe('refunds: only what the store explicitly revoked', () => {
+  const owned = () => ({ ...initial().ent, lifetime: true, packs: ['fetes', 'dossiers'] });
+  const refunded = (sku: string) => tx(sku, { revocationDate: new Date(NOW).toISOString() });
+
+  it('iOS: takes back a revoked pack and lifetime pass found in the history, and only those', async () => {
+    await on('ios');
+    ent = owned();
+    plugin.getPurchases.mockImplementation(async (o) => ({ purchases: o?.onlyCurrentEntitlements ? [] : [refunded('complices.lifetime'), refunded('complices.pack.fetes')] }));
+    await iap.refreshEntitlements();
+    expect(ent).toMatchObject({ lifetime: false, packs: ['dossiers'] });
+  });
+
+  it('iOS: takes back on a revocation sent by the store', async () => {
+    await on('ios');
+    ent = owned();
+    await iap.listenTransactions();
+    plugin.addListener.mock.calls[0][1](refunded('complices.pack.fetes'));
+    await vi.waitFor(() => expect(ent.packs).toEqual(['dossiers']));
+    expect(ent.lifetime).toBe(true);
+  });
+
+  it('keeps a product bought again since its refund', async () => {
+    await on('ios');
+    ent = owned();
+    plugin.getPurchases.mockImplementation(async (o) => ({ purchases: o?.onlyCurrentEntitlements ? [tx('complices.lifetime')] : [refunded('complices.lifetime'), tx('complices.lifetime')] }));
+    await iap.refreshEntitlements();
+    expect(ent.lifetime).toBe(true);
+  });
+
+  it.each(['ios', 'android'] as const)('%s: nothing is removed when merely absent, or offline', async (os) => {
+    await on(os);
+    ent = owned();
+    await iap.refreshEntitlements();
+    await iap.restore();
+    plugin.getPurchases.mockRejectedValue(fail('offline'));
+    await iap.refreshEntitlements();
+    expect(ent).toMatchObject({ lifetime: true, packs: ['fetes', 'dossiers'] });
+  });
+});
+
 describe('delivery: grant, save, then close', () => {
   const flows: [string, 'android' | 'ios', string, object, string][] = [
     ['Play pass', 'android', 'pass24', {}, 'consumePurchase'],

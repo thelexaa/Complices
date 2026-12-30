@@ -52,7 +52,7 @@ export interface Pack { id: string; game: string; name: string; cents?: number; 
 const priceText = (cents: number) => (lang === 'fr' ? euros(lang, cents).replace('\u00A0', ' ') : euros(lang, cents));
 
 /** Texts and prices are getters, so they follow the current language. */
-function pack(id: keyof typeof T.common.packs | keyof typeof T.demo.packs, game: GameId, cents?: number, soon?: boolean): Pack {
+function packOf(id: keyof typeof T.common.packs | keyof typeof T.demo.packs, game: GameId, cents?: number, soon?: boolean): Pack {
   const text = () => (id === 'popfr' || id === 'trash' ? T.demo.packs[id] : T.common.packs[id]);
   return {
     id, cents, ...(soon ? { soon } : {}),
@@ -74,11 +74,11 @@ function pass(id: keyof typeof T.common.passes, cents: number) {
 }
 
 export const PACKS: Pack[] = [
-  pack('dossiers', 'mytho', 299),
-  pack('fetes', 'mytho', 299),
-  pack('culottees', 'coup', 299),
+  packOf('dossiers', 'mytho', 299),
+  packOf('fetes', 'mytho', 299),
+  packOf('culottees', 'coup', 299),
   // Announced packs: web builds only (a store build must not show unfinished content).
-  ...(STORE ? [] : [pack('popfr', 'mytho', undefined, true), pack('trash', 'mytho', undefined, true)]),
+  ...(STORE ? [] : [packOf('popfr', 'mytho', undefined, true), packOf('trash', 'mytho', undefined, true)]),
 ];
 
 export const PASSES = [pass('pass24', 299), pass('lifetime', 1999)];
@@ -188,6 +188,30 @@ export const KEY = 'complices.v1';
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const isStr = (x: unknown): x is string => typeof x === 'string';
+const isNum = (x: unknown): x is number => typeof x === 'number';
+
+/** Shape of each game slice: the steps it knows, and what rendering reads without checking (`?`: may be null). */
+const FIELDS = {
+  a: Array.isArray,
+  o: isObj,
+  'o?': (x: unknown) => x === null || isObj(x),
+  s: isStr,
+} as const;
+type Shape = Record<string, keyof typeof FIELDS | ((x: unknown) => boolean)>;
+const oneOf = (steps: string) => (x: unknown) => isStr(x) && steps.split(' ').includes(x);
+const lists = (...keys: string[]) => (x: unknown) => isObj(x) && keys.every((k) => Array.isArray(x[k]));
+const SLICES: Record<GameId | 'host' | 'guest', Shape> = {
+  mytho: { step: oneOf('setup intro pass write written vpass vote reveal scores end'), packs: 'a', order: 'a', game: 'o?' },
+  synchro: { step: oneOf('setup duel count judge result board'), s: (x) => lists('players', 'duels')(x) && FIELDS['o?']((x as { current?: unknown }).current) },
+  trait: { step: oneOf('setup pass secret draw accuse reveal result'), t: 'o?', scores: 'o' },
+  invites: { step: oneOf('intro pass answer ready show end'), players: 'a', common: 'a', personal: 'o', answers: 'a', show: 'a', scores: 'o' },
+  coup: { step: oneOf('setup pass secret dash who mpass mission out acc-target acc-mission flash end'), k: (x) => x === null || lists('players', 'log')(x), choices: 'a' },
+  meche: { step: oneOf('setup ready play paused boom end'), levels: 'a', custom: 'a', s: 'o?' },
+  ecart: { step: oneOf('setup guess count actual alone result end'), s: lists('players', 'order', 'history'), levels: 'a', custom: 'a' },
+  host: { h: (x) => lists('lobby')(x) && isObj((x as { bind?: unknown }).bind) },
+  guest: { code: 's' },
+};
+const fits = (v: unknown, shape: Shape) => isObj(v) && Object.entries(shape).every(([k, t]) => (typeof t === 'function' ? t : FIELDS[t])(v[k]));
 
 /** Rebuilds a store from saved data, dropping anything that does not have the expected shape. */
 export function restore(saved: unknown): Store {
@@ -222,7 +246,12 @@ export function restore(saved: unknown): Store {
   if (isObj(saved.seen)) {
     for (const [k, v] of Object.entries(saved.seen)) if (Array.isArray(v)) s.seen[k] = v.filter(isStr).slice(-400);
   }
-  if (isObj(saved.stats)) s.stats = { ...emptyStats(), ...(saved.stats as Partial<Stats>) };
+  if (isObj(saved.stats)) {
+    for (const k of Object.keys(s.stats) as (keyof Stats)[]) {
+      const v = saved.stats[k];
+      if (isNum(s.stats[k]) ? isNum(v) : isObj(v) && Object.values(v).every(isNum)) (s.stats as unknown as Record<string, unknown>)[k] = v;
+    }
+  }
   if (typeof saved.rev === 'number') s.rev = saved.rev;
   if (isObj(saved.review)) {
     const r = saved.review;
@@ -232,11 +261,10 @@ export function restore(saved: unknown): Store {
   const screens: Screen[] = ['home', 'players', 'shop', ...GAME_IDS, 'host', 'join'];
   if (isStr(saved.screen) && screens.includes(saved.screen as Screen)) s.screen = saved.screen as Screen;
   if (isStr(saved.pending) && (GAME_IDS as string[]).includes(saved.pending)) s.pending = saved.pending as GameId;
-  // Game slices: kept as saved when they are objects; a slice that later fails to render
-  // is cleared by the error screen instead of locking the app.
+  // Game slices: kept as saved when their shape fits, else back to none. Only the surface is checked: a slice
+  // that still fails to render is cleared by the error screen instead of locking the app.
   for (const k of [...GAME_IDS, 'host', 'guest'] as const) {
-    const v = saved[k];
-    (s as unknown as Record<string, unknown>)[k] = isObj(v) && isStr(v.step ?? 'x') ? v : null;
+    (s as unknown as Record<string, unknown>)[k] = fits(saved[k], SLICES[k]) ? saved[k] : null;
   }
   return privacyReset(s);
 }
@@ -301,7 +329,7 @@ export function nameTaken(name: string, players: Player[]): boolean {
 export function inProgress(s: Store, g: GameId): boolean {
   switch (g) {
     case 'mytho': return !!s.mytho && s.mytho.step !== 'setup' && s.mytho.step !== 'end';
-    case 'synchro': return !!s.synchro && s.synchro.step !== 'setup' && !!s.synchro.s.current && s.synchro.s.current.success === null;
+    case 'synchro': return !!s.synchro && s.synchro.step !== 'setup' && s.synchro.s?.current?.success === null;
     case 'trait': return !!s.trait && s.trait.step !== 'setup' && s.trait.step !== 'result';
     case 'invites': return !!s.invites && s.invites.step !== 'intro' && s.invites.step !== 'end';
     case 'coup': return !!s.coup && !!s.coup.k && !s.coup.k.over && s.coup.step !== 'setup';

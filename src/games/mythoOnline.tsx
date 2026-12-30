@@ -10,7 +10,7 @@ import {
 import { T, lang, quote } from '../i18n';
 import { openTransport, type Peer, type Transport } from '../net/transport';
 import { COLORS, owns, PACKS, type Props, type SetS, type Store } from '../store';
-import { byId, Chip, ContentLangNote, Podium, Scores, Top, QuitTop } from '../ui/kit';
+import { byId, Chip, ContentLangNote, Podium, Scores, Top, QuitTop, SafeButton } from '../ui/kit';
 import { answerLang, bestLang, buildPool, MODES, QuestionCard, RevealCard, ShareBlock, VoteList, WriteBox } from './mytho';
 
 export interface HostUI { h: HostGame }
@@ -77,7 +77,7 @@ function PlayView({ p, me, onAnswer, onVote, sending, host, mineText }: {
         <QuestionCard qid={p.qid} compact text={p.q} kind={p.k} index={p.ri} total={p.tot} />
         <RevealCard qid={p.qid} key={p.rvi} kind={p.k} source={fq?.source} note={fq?.note} caveat={fq?.caveat}
           item={{ text: o.t, lang: answerLang(o.t, findQuestion(p.qid)), truth: o.tr, authors: o.au.map((id) => byId(pl, id)!).filter(Boolean), voters: o.vo.map((id) => byId(pl, id)!).filter(Boolean) }} />
-        {host ? <button class="btn block sticky-cta" onClick={host.nextCard}>{last ? T.mytho.seePoints : T.mytho.nextAnswer}</button> : <p class="center muted">{T.mytho.hostReveals}</p>}
+        {host ? <SafeButton key="card" cls="btn block sticky-cta" onClick={host.nextCard}>{last ? T.mytho.seePoints : T.mytho.nextAnswer}</SafeButton> : <p class="center muted">{T.mytho.hostReveals}</p>}
       </div>
     );
   }
@@ -92,7 +92,7 @@ function PlayView({ p, me, onAnswer, onVote, sending, host, mineText }: {
           <Scores players={pl} scores={scores} gains={gains} />
         </div>
         {host ? (
-          p.ri + 1 >= p.tot ? <button class="btn block sticky-cta" onClick={host.end}>{T.mytho.seePodium}</button> : <button class="btn block sticky-cta" onClick={host.nextRound}>{T.mytho.nextRound}</button>
+          p.ri + 1 >= p.tot ? <SafeButton key="podium" cls="btn block sticky-cta" onClick={host.end}>{T.mytho.seePodium}</SafeButton> : <SafeButton key="round" cls="btn block sticky-cta" onClick={host.nextRound}>{T.mytho.nextRound}</SafeButton>
         ) : <p class="center muted">{T.mytho.hostContinues}</p>}
       </div>
     );
@@ -156,6 +156,7 @@ function useTransport(code: string | undefined, cid: string, role: 'host' | 'gue
       cbRef.current(t.peers());
     });
     return () => { alive = false; off?.(); offConn?.(); offProb?.(); ref.current?.leave(); ref.current = null; };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- one connection per room code: the role never changes within a room
   }, [code, cid]);
   return { ref, kind, online };
 }
@@ -169,15 +170,16 @@ export function Host({ S, set }: Props) {
       const name = me.name || S.players[0]?.name || T.mytho.hostName;
       set((s) => ({ ...s, me: { ...s.me, name }, host: { h: hostNew(newCode(), { id: s.me.cid, name, color: COLORS[0] }) } }));
     }
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- creates the room once, on arrival
   }, []);
   const h = S.host?.h;
   const [notice, setNotice] = useState('');
   const { ref, kind, online } = useTransport(h?.code, me.cid, 'host', (peers) =>
     set((s) => {
       if (!s.host) return s;
-      const h = fold(pruneLobby(s.host.h, peers, s.me.cid), peers);
+      const folded = fold(pruneLobby(s.host.h, peers, s.me.cid), peers);
       // Nothing changed: keep the same state object (no re-render, no save).
-      return h === s.host.h ? s : { ...s, host: { h } };
+      return folded === s.host.h ? s : { ...s, host: { h: folded } };
     }),
   (c) => {
     if (c !== 'taken') return;
@@ -185,6 +187,7 @@ export function Host({ S, set }: Props) {
     setNotice(T.mytho.codeTaken);
   });
   const p = useMemo(() => (h ? fit(pub(h)) : null), [h]);
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- publishes when what is shown changes; `ref` and the cid are stable
   useEffect(() => { if (p) ref.current?.setPresence({ role: 'host', cid: me.cid, st: p as unknown as Record<string, unknown> }); }, [p, kind]);
 
   if (!h || !p) return null;
@@ -308,6 +311,7 @@ function GuestRoom({ S, set, code }: Props & { code: string }) {
     const hostPeer = peers.find((x) => !x.isMe && (x.presence as Record<string, unknown>).role === 'host' && (x.presence.st as Pub | undefined)?.code === code);
     if (hostPeer) { setLost(false); setUnreach(false); setHostPub(parsePub(hostPeer.presence.st)); } else setLost(true);
   }, (c) => { if (c === 'unreachable') setUnreach(true); });
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- publishes when the name or the connection changes; `ref` and the cid are stable
   useEffect(() => { ref.current?.setPresence({ role: 'guest', cid: S.me.cid, name: S.me.name }); }, [kind, S.me.name]);
   useEffect(() => { const t = setTimeout(() => setLate(true), 9000); return () => clearTimeout(t); }, []);
   const leave = () => {

@@ -4,7 +4,7 @@ import { alive, mecheExplode, mecheLives, mecheNew, mechePass, mecheRound, type 
 import { findPrompt, MECHE_PROMPTS } from '../content/meche';
 import { T } from '../i18n';
 import type { Props } from '../store';
-import { ArmedButton, beep, byId, Chip, ContentLangNote, FitName, Haptics, Pass, QuitTop, tapOnce, textLang, Top } from '../ui/kit';
+import { ArmedButton, beep, byId, Chip, ContentLangNote, FitName, Haptics, Pass, QuitTop, tapOnce, textLang, Top, SafeButton } from '../ui/kit';
 import { Dot } from '../ui/Dot';
 
 /** Test hook: on localhost only, `?fastfuse` makes the fuse burn 25 times faster. */
@@ -109,6 +109,7 @@ export function Meche({ S, set }: Props) {
       if (latestRef.current.step === 'play') elapsedRef.current += (performance.now() - last) * FUSE_SPEED;
       document.removeEventListener('visibilitychange', vis);
     };
+  // oxlint-disable-next-line react-hooks/exhaustive-deps -- listener installed once per step, as `pause` and `up` change at every render
   }, [playing]);
 
   /** Starts a round (or swaps the prompt) and records the picked prompt in `seen.meche`. */
@@ -205,7 +206,7 @@ export function Meche({ S, set }: Props) {
   }
 
   const quit = <QuitTop title={T.common.games.meche} onAsk={setAsking}
-    onPause={() => set((s) => ({ ...s, screen: 'home', meche: s.meche && s.meche.step === 'play' ? { ...s.meche, step: 'paused', elapsed: elapsedRef.current } : s.meche }))}
+    onPause={() => set((x) => ({ ...x, screen: 'home', meche: x.meche && x.meche.step === 'play' ? { ...x.meche, step: 'paused', elapsed: elapsedRef.current } : x.meche }))}
     onQuit={() => { elapsedRef.current = 0; up((u) => ({ ...u, step: 'setup', s: null, elapsed: 0 })); }} />;
   const teamOf = (id: string) => s.teams[id];
 
@@ -213,8 +214,8 @@ export function Meche({ S, set }: Props) {
     return (
       <div class="stack-lg">
         {quit}
-        <Pass sub p={holder} onPause={() => set((s) => ({ ...s, screen: 'home' }))} cta={T.meche.light} why={T.meche.readyWhy(s.round)}
-          onReady={() => { beep(660, 80); elapsedRef.current = 0; up((u) => ({ ...u, step: 'play', elapsed: 0 })); }} />
+        <Pass sub p={holder} onPause={() => set((x) => ({ ...x, screen: 'home' }))} cta={T.meche.light} why={T.meche.readyWhy(s.round)}
+          onReady={() => tapOnce(() => { beep(660, 80); elapsedRef.current = 0; up((u) => ({ ...u, step: 'play', elapsed: 0 })); })()} />
         <div class="paper center stack">
           <span class="kind">{T.meche.topic}</span>
           <div class="mc-prompt" lang={s.prompt && s.prompt.level !== 'perso' ? textLang(s.prompt.id) : undefined}>{s.prompt?.text ?? T.meche.fallbackPrompt}</div>
@@ -234,7 +235,7 @@ export function Meche({ S, set }: Props) {
           <h2>{T.meche.pause}</h2>
           <p>{T.meche.pausedText(holder.name)}</p>
         </div>
-        <button class="btn mint block sticky-cta" onClick={() => { setReloaded(false); up((u) => ({ ...u, step: 'play' })); }}>{T.meche.resume}</button>
+        <SafeButton key="resume" cls="btn mint block sticky-cta" onClick={() => { setReloaded(false); up((u) => ({ ...u, step: 'play' })); }}>{T.meche.resume}</SafeButton>
       </div>
     );
   }
@@ -283,8 +284,8 @@ export function Meche({ S, set }: Props) {
           ))}
         </div>
         <div class="stack sticky-cta">
-          <button class="btn pink block" onClick={again}>{T.meche.again}</button>
-          <button class="btn paper-btn block" onClick={() => { up((u) => ({ ...u, step: 'setup', s: null, elapsed: 0 })); home(); }}>{T.meche.homeBtn}</button>
+          <SafeButton key="again" cls="btn pink block" onClick={again}>{T.meche.again}</SafeButton>
+          <SafeButton key="home" cls="btn paper-btn block" onClick={() => { up((u) => ({ ...u, step: 'setup', s: null, elapsed: 0 })); home(); }}>{T.meche.homeBtn}</SafeButton>
         </div>
       </div>
     );
