@@ -13,6 +13,22 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 - Version 1.3 (même dépôt privé, `10-stores/`) : `PLAN.md` (avec journal), rapports, `fiche/`, `visuels/`, `GUIDE-PUBLICATION.md`.
 - Détail des changements : `docs/CHANGELOG.md`.
 
+## Release 1.0 multilingue (branche `claude/release-1.0`, 30 décembre 2026)
+
+- `beta/i18n` fusionnée dans `main` (branche de release, pas encore dans `main`) avec retour à la production : fr, en, pt-PT ; identité, workflows et achats de production ; sauvegarde `complices.v1` ; retour de testeur et garde-fous bêta retirés (ils restent sur `beta/i18n`). La section ci-dessous est l’historique de la bêta.
+- Contrôle `e2e/residue.mjs` dans `npm run check`. Pages légales en/pt dans `public/legal/en|pt/`.
+- Reste en français seul : demande d’accès aux photos d’iOS (`InfoPlist.strings` à créer).
+
+## Bêta multilingue (branche `beta/i18n`)
+
+- Depuis le 25 décembre 2026, une bêta en français, anglais (en-US) et portugais du Portugal vit à part : branche `beta/i18n`, dossier `complices-beta/` (worktree), app « Complices Beta » (`io.github.thelexaa.complices.beta`), achats simulés, CI `beta-android.yml` seule. Voir `BETA.md` et `docs/i18n.md` sur cette branche.
+- Plan, audits et journal : `11-beta-i18n/` du dépôt privé `complices-etudes`.
+- Avis des testeurs (P3, builds bêta seuls) : bouton sur l’accueil et « Signaler un texte » dans la feuille Pause ; les avis restent dans la sauvegarde du téléphone, à copier ou partager (aucun serveur).
+- Rien ne revient dans `main` sans décision explicite du propriétaire.
+- **État au 26 décembre 2026 : chantier bêta clos (P3 et P4).** En ligne : https://thelexaa.github.io/Complices.beta.v1/beta/ (version `b2a4536`). Retour de testeur (P3) terminé. Audits P3, 6 tours : PT 9,5 (tour 3), sécurité 9,5 (tour 2), performance 9,5 (tour 1), architecture 9,5 (tour 5), UX 9,5 et QA 9,5 (tour 6).
+- Restes cosmétiques connus (stockage plein seulement) : sur la clé partagée de Cilada, un second signalement refusé remplace le premier dans la copie ; après un refus, enregistrer sous un autre thème laisse un doublon et « Ainda por guardar : 1 » ; un signalement refusé, retouché mais non réenregistré, garde son ancien texte dans la copie.
+- Prochaines étapes, au propriétaire : tests sur de vrais téléphones au Portugal (`docs/FOLHA-TESTE-PT.md`) ; APK bêta plus tard (`beta-android.yml` existe, clé de debug propre à chaque exécution : désinstaller entre deux versions) ; décider du retour de la traduction dans `main` (`BETA.md`, « Retour vers main »).
+
 ## Comment on en est arrivé là
 
 1. Étude de marché : applis du top américain sans équivalent en France, puis marché des jeux mobiles.

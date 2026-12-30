@@ -15,34 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Bêta multilingue (branche beta/i18n), décision du propriétaire du 25/12/2026. Lecture seule : ce job ne peut
-  # ni publier ni toucher au site de production ; son échec ne bloque jamais la production.
-  beta:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: beta/i18n
-          persist-credentials: false
-      # No npm cache here: the cache is shared with the production build, and this job runs beta code.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm ci
-      - run: npx tsc && npx vitest run
-      - run: npm run build:web
-      - uses: actions/upload-artifact@v4
-        with:
-          name: beta-web
-          path: dist-web
-          retention-days: 1
-
   build:
-    needs: beta
-    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,17 +29,6 @@ jobs:
         run: npx tsc && npx vitest run
       - name: Construire le site (connexion directe entre téléphones)
         run: npm run build:web
-      # Bêta multilingue construite à part (job « beta », sans aucun droit d'écriture), copiée seulement dans /beta/.
-      - name: Récupérer la bêta construite
-        if: needs.beta.result == 'success'
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: beta-web
-          path: dist-web/beta
-      - name: Signaler une bêta absente
-        if: needs.beta.result != 'success'
-        run: echo "::warning::Bêta non publiée (job beta en échec) ; le site de production est publié normalement."
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -74,8 +36,6 @@ jobs:
 
   deploy:
     needs: build
-    # A failed beta job must never block the production site.
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:

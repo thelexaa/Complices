@@ -197,7 +197,7 @@ label.row { min-height: 48px; cursor: pointer; }
 input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--text); }
 .source a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; }
 
-.chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; text-align: left; min-height: 32px; padding: 3px 12px 3px 4px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; overflow-wrap: normal; hyphens: manual; text-align: left; min-height: 32px; padding: 3px 12px 3px 4px; border-radius: 999px; background: var(--surface-2); color: var(--text); font-weight: 700; font-size: 16px; }
 .dot { flex: none; }
 .swatch { display: inline-flex; vertical-align: middle; }
 
@@ -213,7 +213,7 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 
 .roster { display: flex; align-items: center; gap: 12px; min-height: 64px; margin: 18px 0 12px; padding: 8px 8px 8px 16px; border-radius: 20px; background: var(--surface-2); }
 .roster p { margin: 0; }
-.roster > .grow { min-width: 0; overflow-wrap: anywhere; }
+.roster > .grow { min-width: 0; overflow-wrap: normal; hyphens: manual; }
 @media (max-width: 420px) {
   .roster { flex-wrap: wrap; row-gap: 8px; padding: 10px 12px; }
   .roster > .grow { flex: 1 1 calc(100% - 120px); }
@@ -259,8 +259,17 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .amb { margin: 14px 0 0; display: flex; align-items: center; gap: 12px; }
 .amb > span { flex: none; font-size: 16px; font-weight: 700; color: var(--text-soft); }
 .amb [role='radiogroup'] { flex: 1; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface-2); }
-.amb button { flex: 1; min-height: 48px; border: 2px solid transparent; border-radius: 999px; background: transparent; font-weight: 700; cursor: pointer; }
-.amb button[aria-checked='true'] { background: var(--cta-bg); color: var(--cta-fg); border-color: var(--cta-border); }
+.amb button { flex: 1 1 0; min-height: 48px; border: 2px solid transparent; border-radius: 999px; background: transparent; font-weight: 700; cursor: pointer; }
+/* A setting, not an action: ink fill, never amber. */
+.amb button[aria-checked='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+/* Four language names do not fit beside the label: the group takes its own line. */
+.amb.langs { flex-wrap: wrap; }
+.amb.langs [role='radiogroup'] { flex: 1 1 100%; }
+.amb.langs button { flex: 1 1 auto; }
+.lang-hint { margin: 6px 0 0; text-align: center; }
+@media (max-width: 370px) {
+  .amb.langs [role='radiogroup'] { display: grid; grid-template-columns: 1fr 1fr; border-radius: 28px; }
+}
 .signature { margin: 14px 0 0; text-align: center; font-family: var(--display); font-weight: 700; font-size: 16px; color: var(--text-soft); }
 
 /* ---------- Pass the phone ---------- */
@@ -280,7 +289,8 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .ticket .name { position: relative; isolation: isolate; }
 .ticket .name::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 130%; height: 190%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--gel) var(--halo), transparent), transparent); }
 .ticket .to { font-weight: 700; font-size: 22px; margin-top: auto; }
-.ticket .name { font-family: var(--display); font-weight: 800; font-size: clamp(34px, calc(86vw / (var(--n, 6) * 0.6)), 76px); line-height: 1.05; margin: 18px 0 14px; overflow-wrap: anywhere; }
+.ticket .name { font-family: var(--display); font-weight: 800; font-size: clamp(34px, calc(86vw / (var(--n, 6) * 0.6)), 76px); line-height: 1.05; margin: 18px 0 14px; }
+.fitname { display: block; max-width: 100%; overflow-wrap: normal; hyphens: manual; }
 .ticket .hint { font-size: 17px; color: var(--text); margin-bottom: auto; padding-bottom: 18px; }
 .ticket .hint .dot { margin: 0 auto 8px; display: block; }
 .ticket .btn { margin-top: 0; flex: none; }
@@ -320,8 +330,12 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .piege { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 9vw, 40px); line-height: 1.1; color: var(--gel-text); margin: 6px 0 2px; }
 .stamp {
   display: inline-flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 800; font-size: clamp(34px, 11vw, 44px); padding: 6px 16px; border: 4px solid currentColor; border-radius: 12px;
-  transform: rotate(-6deg); margin: 16px 0 12px; max-width: 100%; overflow-wrap: anywhere;
+  transform: rotate(-6deg); margin: 16px 0 12px; max-width: 100%;
 }
+/* The word shrinks (FitName) instead of breaking: it must be allowed to be narrower than itself. */
+.stamp .fitname, .vs .fitname { min-width: 0; }
+/* A stamp is one short phrase: it shrinks to stay on one line (« A verdade », « It was Liam »). */
+.stamp .fitname { white-space: nowrap; }
 .stamp.lie { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--surface)); }
 .stamp.truth { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--surface)); }
 /* The word carries the verdict; the pictogram backs it up, so colour is never alone. */
@@ -339,19 +353,26 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 @keyframes stampIn { from { transform: scale(1.8) rotate(-6deg); opacity: 0; } to { transform: scale(1) rotate(-6deg); opacity: 1; } }
 @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.scores { display: grid; gap: 8px; }
-.score-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--surface-2); }
-.score-row .rk { flex: none; min-width: 2.2em; font-size: 15px; font-weight: 700; color: var(--text-soft); }
-.score-row .pts { margin-left: auto; font-family: var(--display); font-weight: 800; font-size: 22px; }
+.scores { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.score-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px; background: var(--surface-2); }
+.score-row .rk { flex: none; min-width: 2.2em; max-width: 5.6em; font-size: 15px; font-weight: 700; color: var(--text-soft); }
+.score-row .chip { flex: none; }
+.score-row .pts { white-space: nowrap; margin-left: auto; font-family: var(--display); font-weight: 800; font-size: 22px; }
 .score-row .gain { font-weight: 700; color: var(--ok); min-width: 3ch; text-align: right; }
 
-.podium { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: end; gap: 8px; text-align: center; margin: 14px 0; }
-.podium .step { border-radius: 20px 20px 4px 4px; background: var(--surface-2); color: var(--text); padding: 12px 4px; overflow-wrap: anywhere; }
-.podium .step .sc { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.15; }
-.podium .step .n { font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.1; padding: 0 4px; overflow-wrap: anywhere; }
+.podium { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: end; gap: 6px; text-align: center; margin: 14px 0; }
+.podium .step { border-radius: 20px 20px 4px 4px; background: var(--surface-2); color: var(--text); padding: 12px 2px; }
+.podium .step .sc { font-family: var(--display); font-weight: 800; font-size: clamp(20px, 6.6vw, 26px); line-height: 1.15; white-space: nowrap; }
+.podium .step .n { font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.1; }
 .podium .s1 { background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--gel) 65%, #fff), var(--gel) 78%); color: var(--on-gel); min-height: 150px; box-shadow: 0 0 48px -8px var(--gel); }
 .podium .s2 { min-height: 118px; }
 .podium .s3 { min-height: 96px; }
+
+/* Narrow: three equal steps reaching into the card's padding, so long names keep the size of the others. */
+@media (max-width: 370px) {
+  .podium { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-inline: -12px; }
+  .podium .step .n { font-size: 16px; }
+}
 
 .sharecard img { width: 100%; border-radius: 20px; border: 2px solid var(--line-strong); display: block; }
 
@@ -373,10 +394,14 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .count.go { font-size: clamp(64px, 20vw, 110px); }
 .count-anim { animation: countPop 0.9s ease both; }
 @keyframes countPop { 0% { transform: scale(0.3); opacity: 0; } 25% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
-.vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
-.vs .who { text-align: center; }
+.vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.vs .who { min-width: 0; text-align: center; }
 .meter { height: 16px; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--surface-2); overflow: hidden; }
 .meter > div { height: 100%; background: var(--gel); }
+
+/* The two words typed after a duel: one per line on a phone, so names and hints are not cut. */
+.duo .field { flex: 1 1 45%; }
+@media (max-width: 420px) { .duo .field { flex-basis: 100%; } }
 
 /* ---------- Trait pour trait ---------- */
 
@@ -397,7 +422,7 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
 .choice-grid .ghost, .choice-grid .option { width: 100%; min-width: 0; }
 .choice-grid .ghost { justify-content: flex-start; text-align: left; }
-.choice-grid .pname { min-width: 0; overflow-wrap: anywhere; }
+.choice-grid .pname { min-width: 0; overflow-wrap: normal; hyphens: manual; }
 
 /* ---------- Shop ---------- */
 
@@ -407,6 +432,9 @@ input[type='checkbox'] { flex: none; width: 24px; height: 24px; margin: 0; accen
 /* The two passes stand apart from the packs: an amber edge (the Mytho gel text colour, checked on every ground). */
 .pack.pass { padding-left: 12px; border-left: 4px solid var(--gt-mytho); }
 .pack .price { font-family: var(--display); font-weight: 800; font-size: 20px; }
+@media (max-width: 370px) {
+  .pack { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}
 .owned { color: var(--ok); font-weight: 700; }
 .lock { font-weight: 700; color: var(--text-soft); }
 details > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; }
@@ -429,10 +457,18 @@ details > summary { min-height: 48px; display: flex; align-items: center; cursor
 .option[disabled] { opacity: 0.55; cursor: not-allowed; }
 .option .tag { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
 .hint { font-size: 15px; color: var(--text-soft); }
-.offer { display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 16px; padding: 8px 2px 0; }
+.offer { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; font-size: 16px; padding: 8px 2px 0; }
 .statbox { width: 100%; min-height: 160px; font: 14px/1.4 var(--body); }
 .drawer-banner { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); margin-bottom: 10px; }
 .drawer-banner .who { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.05; }
+/* Smallest phones: a long name and category must not push the bottom of the canvas off screen. */
+@media (max-width: 360px) {
+  .drawer-banner { flex-wrap: wrap; gap: 2px 8px; padding: 6px 10px; }
+  .drawer-banner .who { font-size: 18px; }
+  .drawer-banner small { display: block; font-size: 13px; line-height: 1.2; }
+  .drawer-banner .grow { flex-basis: calc(100% - 42px); }
+  .drawer-banner .hint { margin: 0 0 0 auto; font-size: 12px; line-height: 1.2; }
+}
 
 @media (orientation: landscape) and (max-height: 520px) {
   .canvas-wrap { max-width: calc(100vh - 120px); max-width: calc(100dvh - 120px); margin: 0 auto; }
@@ -475,10 +511,12 @@ details.sharecard[open] > summary { margin-bottom: 12px; }
 .rules li { display: flex; align-items: flex-start; gap: 12px; }
 .rules .pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gel); color: var(--on-gel); }
 .winner { display: grid; justify-items: center; gap: 4px; padding: 16px; border-radius: 24px; background: radial-gradient(circle at 50% 0, color-mix(in srgb, var(--gel) 65%, #fff), var(--gel) 78%); color: var(--on-gel); box-shadow: 0 0 48px -8px var(--gel); font-weight: 700; }
-.winner .who { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; overflow-wrap: anywhere; text-align: center; }
+.winner .who { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.1; text-align: center; max-width: 100%; align-self: stretch; }
 details.soon > summary { list-style: none; }
 details.soon > summary::-webkit-details-marker { display: none; }
 details.soon[open] > summary { margin-bottom: 12px; }
+/* The text keeps a readable width: the two actions go below it when there is no room beside. */
+.offer > div:first-child { flex: 1 1 220px; }
 .offer .row { flex-wrap: nowrap; flex: none; }
 .offer .link { white-space: nowrap; }
 

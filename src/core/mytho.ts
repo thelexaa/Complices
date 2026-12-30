@@ -1,4 +1,5 @@
-import { fill, shuffle, similar, uid, type Rnd } from './util';
+import type { Lang } from '../i18n/core';
+import { fill, idLang, shuffle, similar, uid, type Rnd } from './util';
 
 export interface Player { id: string; name: string; color: string }
 
@@ -23,12 +24,15 @@ export interface Question {
   caveat?: string;
 }
 
-export interface Option { id: string; text: string; authors: string[]; truth: boolean }
+/** `noAnswer`: the target wrote nothing; `text` is empty and the screen says so in its own language. */
+export interface Option { id: string; text: string; authors: string[]; truth: boolean; noAnswer?: boolean }
 
 export interface Round {
   index: number;
   question: Question;
   text: string;
+  /** Content language at deal time, for custom questions whose id does not tell it. */
+  lang?: Lang;
   targetId?: string;
   truth: string;
   answers: Record<string, string>;
@@ -85,7 +89,7 @@ export function nextQuestion(
   return shuffle(candidates, rnd)[0];
 }
 
-export function startRound(state: MythoState, question: Question, rnd: Rnd = Math.random): MythoState {
+export function startRound(state: MythoState, question: Question, rnd: Rnd = Math.random, contentLang: Lang = 'fr'): MythoState {
   const index = state.history.length;
   let targetId: string | undefined;
   let text = question.text;
@@ -96,7 +100,7 @@ export function startRound(state: MythoState, question: Question, rnd: Rnd = Mat
     const min = Math.min(...counts.values());
     const target = shuffle(state.players.filter((p) => counts.get(p.id) === min), rnd)[0];
     targetId = target.id;
-    text = fill(question.text, target.name);
+    text = fill(question.text, target.name, contentLang);
   }
   return {
     ...state,
@@ -106,6 +110,7 @@ export function startRound(state: MythoState, question: Question, rnd: Rnd = Mat
       index,
       question,
       text,
+      lang: contentLang,
       targetId,
       truth: question.truth ?? '',
       answers: {},
@@ -119,11 +124,14 @@ export function startRound(state: MythoState, question: Question, rnd: Rnd = Mat
 
 export type SubmitResult = 'ok' | 'truth' | 'truth-again' | 'empty';
 
+const roundLang = (r: Round): Lang => idLang(r.question.id) ?? r.lang ?? 'fr';
+
 /** Does this text give away the truth of the round? */
 export function isTruth(r: Round, text: string): boolean {
   if (!r.truth) return false;
-  if (similar(text, r.truth)) return true;
-  return r.question.kind === 'fait' && (r.question.truthAlt ?? []).some((t) => similar(text, t));
+  const l = roundLang(r);
+  if (similar(text, r.truth, l)) return true;
+  return r.question.kind === 'fait' && (r.question.truthAlt ?? []).some((t) => similar(text, t, l));
 }
 
 /** Records a player's answer. In a potin round the targeted player writes the truth. */
@@ -178,11 +186,11 @@ export function startVote(state: MythoState, rnd: Rnd = Math.random): MythoState
       if (!found.includes(pid) && r.question.kind === 'potin') found.push(pid);
       continue;
     }
-    const same = lies.find((o) => similar(o.text, text));
+    const same = lies.find((o) => similar(o.text, text, roundLang(r)));
     if (same) same.authors.push(pid);
     else lies.push({ id: uid(rnd), text, authors: [pid], truth: false });
   }
-  const truth: Option = { id: uid(rnd), text: r.truth || '(pas de réponse)', authors: r.targetId ? [r.targetId] : [], truth: true };
+  const truth: Option = { id: uid(rnd), text: r.truth, authors: r.targetId ? [r.targetId] : [], truth: true, ...(r.truth ? {} : { noAnswer: true }) };
   return { ...state, phase: 'vote', round: { ...r, found, options: shuffle([...lies, truth], rnd), votes: {} } };
 }
 

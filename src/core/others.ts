@@ -1,5 +1,6 @@
 import { shuffle, similar, type Rnd } from './util';
 import type { Player } from './mytho';
+import type { Lang } from '../i18n/core';
 
 /* ------------------------------------------------------------------ */
 /* SYNCHRO : two players say a word at the same time until they match. */
@@ -31,10 +32,10 @@ export function synchroStart(s: SynchroState, pair: [string, string]): SynchroSt
 }
 
 /** Records one round. Words are optional (the game is played out loud). */
-export function synchroRound(s: SynchroState, matched: boolean, wa = '', wb = ''): SynchroState {
+export function synchroRound(s: SynchroState, matched: boolean, wa = '', wb = '', contentLang: Lang = 'fr'): SynchroState {
   const c = s.current;
   if (!c) return s;
-  const same = matched || (wa !== '' && wb !== '' && similar(wa, wb));
+  const same = matched || (wa !== '' && wb !== '' && similar(wa, wb, contentLang));
   const next: SynchroDuel = { ...c, rounds: c.rounds + 1, words: [...c.words, [wa, wb]] };
   if (same) next.success = true;
   else if (next.rounds >= SYNCHRO_MAX) next.success = false;
@@ -61,12 +62,13 @@ export function compatibility(s: SynchroState): { a: string; b: string; score: n
   return [...map.values()].map((e) => ({ a: e.a, b: e.b, score: Math.round(e.total / e.games), games: e.games })).sort((x, y) => y.score - x.score);
 }
 
-export function compatLabel(score: number): string {
-  if (score >= 85) return 'Même cerveau';
-  if (score >= 60) return 'Télépathes';
-  if (score >= 35) return 'Sur la même planète';
-  if (score > 0) return 'Ça capte mal';
-  return 'Deux planètes';
+/** Key of the verdict in the synchro texts. */
+export function compatKey(score: number): 'brain' | 'telepaths' | 'planet' | 'static' | 'apart' {
+  if (score >= 85) return 'brain';
+  if (score >= 60) return 'telepaths';
+  if (score >= 35) return 'planet';
+  if (score > 0) return 'static';
+  return 'apart';
 }
 
 /* ------------------------------------------------------------------ */
@@ -184,7 +186,12 @@ export interface Mission { id: string; text: string; level: 1 | 2 | 3; rule?: st
 
 export interface KillerPlayer { id: string; name: string; color: string; target: string | null; mission: string | null; alive: boolean; shields: number; points: number }
 
-export interface KillerLog { at: number; text: string }
+export type LogKey = 'start' | 'trapped' | 'counter' | 'wrong' | 'wrongOut' | 'double' | 'missions' | 'swap' | 'survivor' | 'over' | 'ended';
+/**
+ * Stored as key and arguments, written out at display in the current language. `text`: saves made before that.
+ * `feat`: a mission or unmasking worth replaying on the end screen.
+ */
+export interface KillerLog { at: number; k?: LogKey; a?: (string | number)[]; text?: string; feat?: boolean }
 
 export interface KillerState {
   players: KillerPlayer[];
@@ -210,7 +217,7 @@ export function killerNew(players: Player[], pool: Mission[], level: 1 | 2 | 3, 
     p.mission = freshMission(s, pool, rnd);
     s.usedMissions.push(p.mission);
   }
-  s.log.push({ at: now, text: `La partie commence avec ${players.length} joueurs.` });
+  s.log.push({ at: now, k: 'start', a: [players.length] });
   return s;
 }
 
@@ -247,7 +254,7 @@ export function killerEliminate(s: KillerState, victimId: string, pool: Mission[
   const pts = now < s.doubleUntil ? 4 : 2;
   let next = removeFromChain(s, victimId, pool, rnd, false);
   next.players = next.players.map((p) => (p.id === hunter.id ? { ...p, points: p.points + pts } : p));
-  next.log = [...s.log, { at: now, text: `${hunter.name} a piégé ${nameOf(s, victimId)} (+${pts}).` }];
+  next.log = [...s.log, { at: now, k: 'trapped', a: [hunter.name, nameOf(s, victimId), pts], feat: true }];
   next = finishIfOver(next, now);
   return next;
 }
@@ -259,16 +266,16 @@ export function killerAccuse(s: KillerState, accuserId: string, accusedId: strin
   if (hunter && hunter.id === accusedId && hunter.mission === missionId) {
     let next = removeFromChain(s, accusedId, pool, rnd, true);
     next.players = next.players.map((p) => (p.id === accuserId ? { ...p, points: p.points + 3 } : p));
-    next.log = [...s.log, { at: now, text: `Contre-attaque réussie : ${accuser.name} a démasqué ${nameOf(s, accusedId)} (+3).` }];
+    next.log = [...s.log, { at: now, k: 'counter', a: [accuser.name, nameOf(s, accusedId)], feat: true }];
     return { state: finishIfOver(next, now), success: true };
   }
   if (accuser.shields > 0) {
     const next = { ...s, players: s.players.map((p) => (p.id === accuserId ? { ...p, shields: p.shields - 1 } : p)) };
-    next.log = [...s.log, { at: now, text: `${accuser.name} a accusé à tort et perd un bouclier.` }];
+    next.log = [...s.log, { at: now, k: 'wrong', a: [accuser.name] }];
     return { state: next, success: false };
   }
   let next = removeFromChain(s, accuserId, pool, rnd, false);
-  next.log = [...s.log, { at: now, text: `${accuser.name} a accusé à tort sans bouclier : éliminé.` }];
+  next.log = [...s.log, { at: now, k: 'wrongOut', a: [accuser.name] }];
   return { state: finishIfOver(next, now), success: false };
 }
 
@@ -276,12 +283,12 @@ export type FlashEvent = 'double' | 'missions' | 'swap';
 
 export function killerFlash(s: KillerState, kind: FlashEvent, pool: Mission[], now: number, rnd: Rnd = Math.random): KillerState {
   if (kind === 'double') {
-    return { ...s, doubleUntil: now + 10 * 60 * 1000, log: [...s.log, { at: now, text: 'Événement flash : éliminations à points doubles pendant 10 minutes.' }] };
+    return { ...s, doubleUntil: now + 10 * 60 * 1000, log: [...s.log, { at: now, k: 'double' }] };
   }
   if (kind === 'missions') {
     const next = { ...s, usedMissions: s.usedMissions.slice(), players: s.players.map((p) => ({ ...p })) };
     for (const p of next.players) if (p.alive) { p.mission = freshMission(next, pool, rnd, [p.mission ?? '']); next.usedMissions.push(p.mission); }
-    next.log = [...s.log, { at: now, text: 'Événement flash : tout le monde change de mission. Allez la consulter !' }];
+    next.log = [...s.log, { at: now, k: 'missions' }];
     return next;
   }
   // swap: a brand-new chain among the survivors. Missions stay, targets change.
@@ -292,7 +299,7 @@ export function killerFlash(s: KillerState, kind: FlashEvent, pool: Mission[], n
     const t = next.find(([id]) => id === p.id);
     return t ? { ...p, target: t[1] } : { ...p };
   });
-  return { ...s, players, log: [...s.log, { at: now, text: 'Événement flash : les cibles ont été redistribuées. Consultez votre mission !' }] };
+  return { ...s, players, log: [...s.log, { at: now, k: 'swap' }] };
 }
 
 function finishIfOver(s: KillerState, now: number): KillerState {
@@ -300,14 +307,14 @@ function finishIfOver(s: KillerState, now: number): KillerState {
   if (alive.length <= 1) {
     const w = alive[0];
     const players = s.players.map((p) => (w && p.id === w.id ? { ...p, points: p.points + 3 } : p));
-    return { ...s, over: true, players, log: [...s.log, { at: now, text: w ? `${w.name} est le dernier survivant (+3).` : 'Fin de partie.' }] };
+    return { ...s, over: true, players, log: [...s.log, { at: now, k: w ? 'survivor' : 'over', a: w ? [w.name] : [], feat: !!w }] };
   }
   return s;
 }
 
 export function killerEnd(s: KillerState, now: number): KillerState {
   const players = s.players.map((p) => (p.alive ? { ...p, points: p.points + 1 } : p));
-  return { ...s, over: true, players, log: [...s.log, { at: now, text: 'Fin de la partie : chaque survivant gagne +1.' }] };
+  return { ...s, over: true, players, log: [...s.log, { at: now, k: 'ended' }] };
 }
 
 export function accuseChoices(s: KillerState, accusedId: string, pool: Mission[], rnd: Rnd = Math.random): Mission[] {

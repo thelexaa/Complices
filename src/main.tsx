@@ -1,12 +1,16 @@
 import { render } from 'preact';
 import { useEffect, useErrorBoundary, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './styles.css';
+import { resolve, setLang, T, type LangSetting } from './i18n';
+import { setContentLang } from './content';
+import { HTML_LANG } from './i18n/core';
 import { canAskReview } from './core/review';
 import { bump, finishedGames, GAME_IDS, KEY, load, privacyReset, restore, save, type GameId, type Store } from './store';
 import { Home, Paywall, Players, Shop } from './ui/screens';
 import { Toast } from './ui/kit';
 import { hideSplash, isNative, onBackButton, ONLINE, requestReview, setStatusBar } from './native';
 import { bindEntitlements, listenTransactions, refreshEntitlements } from './native/purchases';
+import { scheduleReminder } from './native/reminder';
 import { Mytho } from './games/mytho';
 import { Host, Join } from './games/mythoOnline';
 import { Synchro } from './games/synchro';
@@ -19,6 +23,7 @@ import { Ecart } from './games/ecart';
 const screens = { home: Home, players: Players, shop: Shop, mytho: Mytho, ...(ONLINE ? { host: Host, join: Join } : {}), synchro: Synchro, trait: Trait, invites: Invites, coup: Coup, meche: Meche, ecart: Ecart };
 const isGame = (x: string): x is GameId => (GAME_IDS as string[]).includes(x);
 const localDemo = () => /[?&]local\b/.test(location.search);
+const uiLangOf = (setting: LangSetting) => resolve(setting, navigator.languages?.length ? navigator.languages : [navigator.language]);
 
 let current: Store;
 
@@ -30,10 +35,10 @@ function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => 
   return (
     <div class="stack-lg" style={{ paddingTop: '40px' }}>
       <div class="paper stack">
-        <h1 class="display" style={{ fontSize: '30px' }}>Cet écran a planté</h1>
-        <p>La partie de cet écran ne peut pas être reprise. Les joueurs, les achats et les autres parties sont conservés.</p>
+        <h1 class="display" style={{ fontSize: '30px' }}>{T.common.crashTitle}</h1>
+        <p>{T.common.crashText}</p>
         <button class="btn block" onClick={() => { set((s) => ({ ...s, ...(isGame(S.screen) ? { [S.screen]: null } : {}), host: S.screen === 'host' ? null : s.host, guest: S.screen === 'join' ? null : s.guest, screen: 'home' })); reset(); }}>
-          Revenir à l’accueil
+          {T.common.crashHome}
         </button>
       </div>
     </div>
@@ -43,6 +48,25 @@ function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => 
 function App({ initial }: { initial: Store }) {
   const [S, setS] = useState<Store>(initial);
   current = S;
+  // Before anything renders: `T` must be in the chosen language.
+  // Auto follows the phone while the app is open.
+  const [, setDeviceChange] = useState(0);
+  useEffect(() => {
+    const on = () => { if (current.lang === 'auto') setDeviceChange((n) => n + 1); };
+    window.addEventListener('languagechange', on);
+    return () => window.removeEventListener('languagechange', on);
+  }, []);
+  const uiLang = uiLangOf(S.lang);
+  setLang(uiLang);
+  setContentLang(uiLang);
+  useLayoutEffect(() => {
+    document.documentElement.lang = HTML_LANG[uiLang];
+    document.title = T.common.docTitle;
+  }, [uiLang]);
+  // A planned reminder holds its text: written again in the new language (also at start-up, after a phone language change).
+  useEffect(() => {
+    if (current.reminderAt > Date.now()) void scheduleReminder(current.reminderAt, false);
+  }, [uiLang]);
   const [error, resetError] = useErrorBoundary();
   // Look chosen by the user (Auto, Salon, Jour) and the game's gel, both read by the CSS.
   useLayoutEffect(() => {
@@ -112,7 +136,10 @@ function App({ initial }: { initial: Store }) {
     if (otherTabs.current) { save(current); return; }
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      if (!save(current) && !warned.current) { warned.current = true; setS((s) => ({ ...s, toast: 'Sauvegarde impossible sur ce navigateur : la partie sera perdue en cas de fermeture.' })); }
+      const ok = save(current);
+      if (!ok && !warned.current) setS((s) => ({ ...s, toast: T.common.saveFailed }));
+      // Warns again after a save that worked: the storage filled up a second time.
+      warned.current = !ok;
     }, 250);
   }, [S]);
   useEffect(() => {
@@ -137,7 +164,7 @@ function App({ initial }: { initial: Store }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  // Counters for the beta, focus for screen readers, screen kept awake during games.
+  // Test counters, focus for screen readers, screen kept awake during games.
   const prevScreen = useRef(S.screen);
   const step = [S.mytho, S.trait, S.coup, S.invites, S.synchro, S.meche, S.ecart].map((x) => (x as { step?: string } | null)?.step ?? '').join('|');
   useEffect(() => {
@@ -253,6 +280,8 @@ function start(hot: unknown) {
     if (s.guest?.code !== m[1]) s.guest = { code: m[1], joined: false };
   }
   current = s;
+  setLang(uiLangOf(s.lang));
+  setContentLang(uiLangOf(s.lang));
   window.claude?.hot?.snapshot?.(() => current);
   render(<App initial={s} />, document.getElementById('app')!);
   if (isNative()) requestAnimationFrame(() => void hideSplash());
