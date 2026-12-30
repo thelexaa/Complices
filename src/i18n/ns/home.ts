@@ -71,7 +71,7 @@ export const home = defineNs({
     play: (game: string) => `Play ${game}`,
     done: 'All set',
     moreNames: (n: number, game: string) => `${n} more name${n === 1 ? '' : 's'} to go${game ? ` for ${game}` : ''}.`,
-    termsOfUse: 'Terms of Use (in French)',
+    termsOfUse: 'Terms of Use',
   },
   pt: {
     cards: {
@@ -107,6 +107,6 @@ export const home = defineNs({
     play: (game: string) => `Jogar: ${game}`,
     done: 'Pronto',
     moreNames: (n: number, game: string) => `${n === 1 ? 'Falta' : 'Faltam'} ${n} nome${n === 1 ? '' : 's'}${game ? ` para o jogo ${game}` : ''}.`,
-    termsOfUse: 'Condições de utilização (em francês)',
+    termsOfUse: 'Condições de utilização',
   },
 });

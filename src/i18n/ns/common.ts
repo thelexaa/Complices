@@ -20,7 +20,7 @@ export const common = defineNs({
       },
       culottees: {
         name: 'Missions culottées',
-        desc: 'Le niveau 3 : 30 missions plus culottées, toujours sans contact ni alcool.',
+        desc: 'Le niveau 3 : 30 missions plus culottées, toujours sans contact.',
         samples: ['Convaincs ta cible d’annoncer la suite de la soirée comme un présentateur', 'Pousse ta cible à commenter une scène banale comme un match'],
       },
     },
@@ -109,8 +109,8 @@ export const common = defineNs({
       },
       culottees: {
         name: 'Cheeky Missions',
-        desc: 'Level 3: 30 cheekier missions, still no touching and no alcohol.',
-        samples: ['Get your target to announce what happens next like a show host', 'Nudge your target into commenting on a dull moment like a sports match'],
+        desc: 'Level 3: 30 cheekier missions, still no touching.',
+        samples: ['Get your target to announce what happens next like a show host', 'Nudge your target into commenting on a dull moment like a sports announcer'],
       },
     },
     passes: {
@@ -127,7 +127,7 @@ export const common = defineNs({
     langAuto: 'Auto',
     langAutoHint: (name: string) => `Auto: ${name}`,
     crashTitle: 'This screen crashed',
-    crashText: 'The game on this screen can’t be resumed. Players, purchases and other games are safe.',
+    crashText: 'The game on this screen can’t be resumed. Players, purchases, and other games are safe.',
     crashHome: 'Back to home',
     saveFailed: 'This browser can’t save: your game will be lost if you close it.',
     home: 'Home',
@@ -184,16 +184,16 @@ export const common = defineNs({
       dossiers: {
         name: 'Coscuvilhices e Segredos',
         desc: '20 perguntas picantes sobre os teus amigos e um editor para escreveres as tuas. Para grupos que se conhecem bem: qualquer um pode pedir outra pergunta.',
-        samples: ['Para fugir à loiça, a Rita arranja logo ___', 'Quando não se lembra do nome de alguém, a Rita diz ___'],
+        samples: ['Para fugir à loiça, Rita arranja logo ___', 'Quando não se lembra do nome de alguém, Rita diz ___'],
       },
       fetes: {
         name: 'Família e Festas',
         desc: 'Tradições festivas de cá e de fora, verificadas, e perguntas para os almoços de família.',
-        samples: ['Na Madeira, a tradição manda fazer o bolo de mel do Natal a ___', 'Na consoada, a Rita atira-se primeiro ___'],
+        samples: ['Na Madeira, a tradição manda fazer o bolo de mel do Natal a ___', 'Na consoada, Rita atira-se primeiro ___'],
       },
       culottees: {
         name: 'Missões Atrevidas',
-        desc: 'As 30 missões do nível 3, mais atrevidas, sempre sem toques nem álcool.',
+        desc: 'As 30 missões do nível 3, mais atrevidas, sempre sem toques.',
         samples: ['Leva o teu alvo a anunciar o tempo de amanhã como na televisão', 'Faz o teu alvo vender um objeto da sala como um feirante'],
       },
     },

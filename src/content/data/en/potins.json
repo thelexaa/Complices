@@ -199,7 +199,7 @@
   "text": "The pizza topping {nom} would defend to the end is ___",
   "decoys": [
    "extra mushrooms",
-   "spicy salami",
+   "pepperoni",
    "fresh basil"
   ]
  },
@@ -319,7 +319,7 @@
   "text": "{nom}’s proudest childhood achievement was ___",
   "decoys": [
    "riding a bike with no hands",
-   "winning a spelling contest",
+   "winning a spelling bee",
    "building a huge pillow fort"
   ]
  },
@@ -738,7 +738,7 @@
   "theme": "fetes",
   "text": "At a big holiday meal, {nom} is secretly there for ___",
   "decoys": [
-   "the roast potatoes",
+   "the mashed potatoes",
    "the leftover stuffing",
    "dessert and nothing else"
   ]

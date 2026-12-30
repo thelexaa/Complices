@@ -77,7 +77,7 @@ export const demo = defineNs({
     demoLink: 'See the invite link (demo)',
     shareWeb: 'Press and hold the picture to save it.',
     packs: {
-      popfr: { name: 'Pop Culture', desc: 'TV, songs and memes.' },
+      popfr: { name: 'Pop Culture', desc: 'TV, songs, and memes.' },
       trash: { name: 'After Midnight (18+)', desc: 'Bolder questions, for adults. In the works.' },
     },
   },

@@ -35,7 +35,7 @@ export const ecart = defineNs({
     again: 'Rejouer',
     homeBtn: 'Accueil',
     otherDilemma: 'Autre dilemme',
-    howManyA: (name: string) => `${name}, combien choisiront A ?`,
+    howManyA: (name: string) => `${name}, combien choisiront A\u202f?`,
     fewerA: 'Moins de joueurs pour A',
     moreA: 'Plus de joueurs pour A',
     guessDone: 'Pronostic fait',
@@ -56,7 +56,7 @@ export const ecart = defineNs({
   en: {
     rule1: 'The guesser predicts how many players will pick A. Everyone else votes.',
     rule2: 'On “go”, everyone votes at once: thumbs up for A, down for B.',
-    rule3: 'Another player counts. Spot on: 3 points. Off by one: 1 point. Lone wolf: 2 points.',
+    rule3: 'Another player counts. Bullseye: 3 points. Off by one: 1 point. Lone wolf: 2 points.',
     players: 'Players',
     needPlayers: 'You need 3 to 12 players.',
     editPlayers: 'Edit players',

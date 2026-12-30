@@ -55,7 +55,7 @@
   "pack": "free",
   "theme": "histoire",
   "difficulty": 2,
-  "text": "Farmers found China’s Terracotta Army in 1974 while digging. What they were digging: ___",
+  "text": "In 1974, China’s Terracotta Army was found by farmers digging a ___",
   "truth": "well",
   "truthAlt": [
    "water well"
@@ -1441,7 +1441,7 @@
   "pack": "fetes",
   "theme": "fetes",
   "difficulty": 3,
-  "text": "At midnight on New Year’s Eve, some Danes leap into the year by jumping off the ___",
+  "text": "At midnight on New Year’s Eve, some Danes leap into the year by jumping off a ___",
   "truth": "chair",
   "truthAlt": [
    "chairs"

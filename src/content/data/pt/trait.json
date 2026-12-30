@@ -859,9 +859,12 @@
  },
  {
   "id": "pt-t-ioio",
-  "word": "Ioiô",
+  "word": "Ioió",
   "category": "Desporto e jogos",
   "difficulty": 2,
+  "alt": [
+   "Ioiô"
+  ],
   "features": [
    "dois discos",
    "fio",
