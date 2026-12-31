@@ -108,7 +108,7 @@ async function main() {
   console.log('• store: real prices, subscription label, purchase saved before it is consumed');
   page = await open(fakeAndroid);
   await click(page, 'Boutique');
-  await page.getByRole('button', { name: 'S’abonner : 3 jours gratuits, puis CHF 15/an' }).waitFor();
+  await page.getByRole('button', { name: 'S’abonner : CHF 15/an après 3 jours gratuits' }).waitFor();
   await page.getByRole('button', { name: 'Gérer mon abonnement' }).click();
   await page.waitForFunction(() => window.calls.some((c) => c[0] === 'NativePurchases.manageSubscriptions'));
   await page.getByRole('button', { name: 'Acheter Famille & fêtes, CHF 3' }).waitFor();
@@ -242,7 +242,7 @@ async function main() {
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Restaurer mes achats' }).waitFor();
   const passBox = await page.getByRole('button', { name: 'Tout débloquer ce soir : CHF 3' }).boundingBox();
-  const plusBox = await page.getByRole('button', { name: 'S’abonner : 3 jours gratuits, puis CHF 15/an' }).boundingBox();
+  const plusBox = await page.getByRole('button', { name: 'S’abonner : CHF 15/an après 3 jours gratuits' }).boundingBox();
   assert.ok(passBox.y < plusBox.y && plusBox.y + plusBox.height <= 844, `pass ${passBox.y}, plus ${plusBox.y}`);
   await page.screenshot({ path: SHOTS + 'native-paywall.png' });
 

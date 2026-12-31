@@ -8,7 +8,7 @@ import { findMission, missionPool, MISSIONS } from '../content/others';
 import { T } from '../i18n';
 import { owns, type Props } from '../store';
 import { Offer } from '../ui/screens';
-import { ContentLangNote, FitName, Hold, Pass, QuitTop, textLang, Top, withLang, SafeButton } from '../ui/kit';
+import { Chip, ContentLangNote, FitName, Hold, Pass, QuitTop, textLang, Top, withLang, SafeButton } from '../ui/kit';
 import { Dot } from '../ui/Dot';
 
 export interface CoupUI {
@@ -229,7 +229,7 @@ export function Coup({ S, set }: Props) {
           )}
           <div class="scores">
             {scorers.slice(winners.length).map((p) => (
-              <div class="score-row" key={p.id}><small class="rk">{rankOf(p)}</small><span class="chip"><Dot p={p} />{p.name}</span>{!p.alive && <small>{T.coup.ghost}</small>}<span class="pts">{T.common.pts(p.points)}</span></div>
+              <div class="score-row" key={p.id}><small class="rk">{rankOf(p)}</small><Chip p={p} fit />{!p.alive && <small>{T.coup.ghost}</small>}<span class="pts">{T.common.pts(p.points)}</span></div>
             ))}
           </div>
           {idle.length > 0 && <p class="muted">{T.coup.noPoints(idle.map((p) => p.name))}</p>}

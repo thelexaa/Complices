@@ -16,13 +16,9 @@
 }
 .ecart-card .kind { width: 36px; height: 36px; min-height: 0; padding: 0; justify-content: center; border: 0; border-radius: 50%; margin-bottom: 4px; background: var(--on-gel); color: var(--g-ecart); font-size: 20px; font-weight: 800; }
 .ecart-card.b .kind { color: var(--g-invites); }
-/* The guess: question and stepper fit above the pinned button on a small phone, so the cards are compact. */
+/* The guess: question and stepper fit above the pinned button, so the spacing is tight. */
 .stack-lg.ecart-guess > * + * { margin-top: 10px; }
 .stack-lg.ecart-guess > :has(+ .sticky-cta) { margin-bottom: 10px; }
-.ecart-guess .ecart-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 18px; font-size: 18px; text-align: left; }
-.ecart-guess .ecart-card br { display: none; }
-.ecart-guess .ecart-card .kind { flex: none; width: 28px; height: 28px; margin: 0; font-size: 16px; }
-.ecart-guess .ecart-card > :last-child { min-width: 0; }
 .ecart-guess .ecart-ou { margin: 0; }
 .ecart-guess .stack > .ecart-ou + * { margin-top: 8px; }
 .ecart-guess .paper { padding: 10px 12px; }
@@ -30,3 +26,10 @@
 .ecart-guess .paper > * + * { margin-top: 8px; }
 .ecart-guess .ecart-stepper button { min-width: 56px; min-height: 52px; font-size: 30px; }
 .ecart-guess .ecart-stepper output { font-size: 46px; }
+/* Short screens only: the dilemmas, read aloud by the group, shrink to one row each. */
+@media (max-height: 740px) {
+  .ecart-guess .ecart-card { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 18px; font-size: 18px; text-align: left; }
+  .ecart-guess .ecart-card br { display: none; }
+  .ecart-guess .ecart-card .kind { flex: none; width: 28px; height: 28px; margin: 0; font-size: 16px; }
+  .ecart-guess .ecart-card > :last-child { min-width: 0; }
+}

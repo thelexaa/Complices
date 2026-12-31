@@ -81,9 +81,27 @@ describe('the Synchro rule picked in the setup list, after a language switch', (
       expect(synchroRuleHere(pt).id).toBe(fr);
     }
   });
-  it('keeps the place of a rule without a twin, and every twin exists', () => {
-    setContentLang('en');
-    expect(synchroRuleHere('sr-nom').id).toBe(SYNCHRO_RULES[3].id);
+  it('falls back to the free rule without a twin, for every pair of languages', () => {
+    const FREE = ['sr-libre', 'en-sr-free', 'pt-sr-libre'];
+    const lone: Record<string, string[]> = {
+      'fr>en': ['sr-nom'], 'fr>pt': ['sr-verbe-adj', 'sr-vivant', 'sr-famille'],
+      'en>fr': ['en-sr-describe'], 'en>pt': ['en-sr-describe', 'en-sr-action', 'en-sr-alive', 'en-sr-family'],
+      'pt>fr': ['pt-sr-sem-verbos', 'pt-sr-sem-cores', 'pt-sr-sem-animais'],
+      'pt>en': ['pt-sr-nomes', 'pt-sr-sem-verbos', 'pt-sr-sem-cores', 'pt-sr-sem-animais'],
+    };
+    const ids = (l: 'fr' | 'en' | 'pt') => { setContentLang(l); return SYNCHRO_RULES.map((r) => r.id); };
+    for (const from of ['fr', 'en', 'pt'] as const) {
+      for (const to of ['fr', 'en', 'pt'] as const) {
+        if (from === to) continue;
+        const source = ids(from);
+        setContentLang(to);
+        const free = SYNCHRO_RULES[0].id;
+        expect(FREE).toContain(free);
+        expect(source.filter((id) => !FREE.includes(id) && synchroRuleHere(id).id === free), `${from}>${to}`).toEqual(lone[`${from}>${to}`]);
+      }
+    }
+  });
+  it('keeps a rule of the current list', () => {
     for (const l of LANGS) {
       setContentLang(l);
       for (const rule of SYNCHRO_RULES) expect(synchroRuleHere(rule.id)).toBe(rule);

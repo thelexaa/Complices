@@ -40,6 +40,7 @@ export const common = defineNs({
     // Crash screen and save failure.
     crashTitle: 'Cet écran a planté',
     crashText: 'La partie de cet écran ne peut pas être reprise. Les joueurs, les achats et les autres parties sont conservés.',
+    crashTextAll: 'Cet écran ne peut pas être repris. En revenant à l’accueil, toutes les parties en cours sont effacées, avec les thèmes et dilemmes que tu as ajoutés. Les joueurs et les achats sont conservés.',
     crashHome: 'Revenir à l’accueil',
     saveFailed: 'Sauvegarde impossible sur ce navigateur : la partie sera perdue en cas de fermeture.',
     // Shared interface (ui/kit.tsx).
@@ -128,6 +129,7 @@ export const common = defineNs({
     langAutoHint: (name: string) => `Auto: ${name}`,
     crashTitle: 'This screen crashed',
     crashText: 'The game on this screen can’t be resumed. Players, purchases, and other games are safe.',
+    crashTextAll: 'This screen can’t be resumed. Going back home erases every game in progress, along with the topics and dilemmas you added. Players and purchases are safe.',
     crashHome: 'Back to home',
     saveFailed: 'This browser can’t save: your game will be lost if you close it.',
     home: 'Home',
@@ -212,6 +214,7 @@ export const common = defineNs({
     langAutoHint: (name: string) => `Auto: ${name}`,
     crashTitle: 'Este ecrã foi abaixo',
     crashText: 'Não é possível retomar o jogo deste ecrã. Os jogadores, as compras e os outros jogos mantêm-se.',
+    crashTextAll: 'Não é possível retomar este ecrã. Ao voltar ao início, todos os jogos em curso são apagados, incluindo os temas e dilemas que acrescentaste. Os jogadores e as compras mantêm-se.',
     crashHome: 'Voltar ao início',
     saveFailed: 'Este navegador não deixa guardar: se fechares, perdes o jogo.',
     home: 'Início',

@@ -33,6 +33,9 @@ const where = (s: Store) => s.screen + '|' + [s.mytho, s.trait, s.coup, s.invite
 /** Every saved game, forgotten. Players and purchases stay. */
 const noGames = { ...Object.fromEntries(GAME_IDS.map((g) => [g, null])), host: null, guest: null } as Partial<Store>;
 
+/** Whether the crashed screen points at one saved game: else the rescue button forgets them all. */
+const oneGame = (screen: Store['screen']) => isGame(screen) || screen === 'host' || screen === 'join';
+
 /** What the rescue button forgets: the crashed game; from any other screen the culprit is unknown, so every game. */
 const rescue = (s: Store, crashed: Store['screen']): Store => ({
   ...s,
@@ -47,7 +50,7 @@ function Crash({ S, set, reset }: { S: Store; set: (fn: (s: Store) => Store) => 
     <div class="stack-lg" style={{ paddingTop: '40px' }}>
       <div class="paper stack">
         <h1 class="display" style={{ fontSize: '30px' }}>{T.common.crashTitle}</h1>
-        <p>{T.common.crashText}</p>
+        <p>{oneGame(S.screen) ? T.common.crashText : T.common.crashTextAll}</p>
         <button class="btn block" onClick={() => { set((s) => rescue(s, S.screen)); reset(); }}>
           {T.common.crashHome}
         </button>

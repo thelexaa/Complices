@@ -36,7 +36,7 @@ export const findMission = (id: string | null): Mission | undefined => missionIn
 export const missionPool = (id: string | null): Mission[] => missionIn(id)?.list ?? MISSIONS;
 export const findSynchroRule = (id: string): SynchroRule | undefined =>
   findIn(SYNCHRO_RULES, (l) => localized('synchro', fr.synchro, l).rules, (r) => r.id === id)?.item;
-/** The same twist in each language. The lists are not translations: a rule without a twin keeps its place. */
+/** The same twist in each language. The lists are not translations: a rule without a twin gives way to the free rule. */
 const RULE_TWINS = [
   ['sr-libre', 'en-sr-free', 'pt-sr-libre'], ['sr-un-mot', 'en-sr-one', 'pt-sr-uma-palavra'], ['sr-consonne', 'en-sr-consonant', 'pt-sr-consoante'],
   ['sr-nom', 'pt-sr-nomes'], ['sr-verbe-adj', 'en-sr-action'], ['sr-objet-lieu', 'en-sr-thing', 'pt-sr-toca-se'], ['sr-vivant', 'en-sr-alive'],
@@ -44,9 +44,8 @@ const RULE_TWINS = [
 ];
 /** The rule of the current list that stands for this id, whichever language it was picked in. */
 export function synchroRuleHere(id: string): SynchroRule {
-  const found = findIn(SYNCHRO_RULES, (l) => localized('synchro', fr.synchro, l).rules, (r) => r.id === id);
   const twins = RULE_TWINS.find((t) => t.includes(id));
-  return SYNCHRO_RULES.find((r) => r.id === id || twins?.includes(r.id)) ?? SYNCHRO_RULES[found?.list.indexOf(found.item) ?? 0] ?? SYNCHRO_RULES[0];
+  return SYNCHRO_RULES.find((r) => r.id === id || twins?.includes(r.id)) ?? SYNCHRO_RULES[0];
 }
 /** Trait for Trait saves the word itself, not its id. */
 export const findTraitWord = (word: string, category?: string): TraitWord | undefined =>

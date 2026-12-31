@@ -1,5 +1,5 @@
 import type { JSX } from 'preact';
-import type { ComponentChildren } from 'preact';
+import { Fragment, type ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Player } from '../core/mytho';
 import { STORE } from '../build';
@@ -49,16 +49,18 @@ export function FitName({ children }: { children: string }) {
     const el = ref.current!;
     const fit = () => {
       el.style.fontSize = el.style.overflowWrap = '';
+      delete el.dataset.cut;
       for (let s = parseFloat(getComputedStyle(el).fontSize); el.scrollWidth > el.clientWidth && s > 10;) el.style.fontSize = `${--s}px`;
       // Only a name that no readable size can hold (14 wide capitals on the podium) is allowed to break.
-      if (el.scrollWidth > el.clientWidth) el.style.overflowWrap = 'anywhere';
+      if (el.scrollWidth > el.clientWidth) { el.style.overflowWrap = 'anywhere'; el.dataset.cut = ''; }
     };
     fit();
     void document.fonts?.ready.then(fit);
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
   });
-  return <span ref={ref} class="fitname">{children}</span>;
+  // One span per word: chips keep a hyphenated name whole (CSS).
+  return <span ref={ref} class="fitname">{children.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}<span>{w}</span></Fragment>)}</span>;
 }
 
 export function Top({ title, onBack, backLabel = T.common.home, right }: { title: string; onBack?: () => void; backLabel?: string; right?: ComponentChildren }) {
@@ -287,9 +289,12 @@ export function Scores({ players, scores, gains, of }: { players: Player[]; scor
         return (
           <div class="score-row" key={p.id}>
             <small class="rk">{T.common.rank(r, rk.filter((x) => x === r).length > 1)}</small>
-            <Chip p={p} />
-            {gains && <span class="gain">{gains[p.id] ? '+' + gains[p.id] : ''}</span>}
-            <span class="pts">{T.common.pts(sc(p))}</span>
+            <Chip p={p} fit />
+            {/* The gain sits above the points: beside them it would take the room of the name. */}
+            <span class="tail">
+              {!!gains?.[p.id] && <span class="gain">+{gains[p.id]}</span>}
+              <span class="pts">{T.common.pts(sc(p))}</span>
+            </span>
           </div>
         );
       })}

@@ -1,5 +1,6 @@
 // Every screen of the app in fr, en and pt at 320, 360 and 390 px (dark), plus 390 px in the light theme:
-// no horizontal scroll, no control hidden by the pinned bar (also at 375x667), no clipped or spilling text, no word cut in two, no button over two lines, no raw key or
+// no horizontal scroll, no control hidden by the pinned bar (also at 375x667), no clipped or spilling text, no word cut in two, no button over two lines (none at all in a row of actions at 375 px), no score points
+// on a second line, no toast over the header controls, no raw key or
 // unresolved parameter, no French left in en and pt, no Brazilian wording in pt. Then the language setting.
 // Local screens on the native build (with a fake Android store), online play and the demo shop on the web build.
 // Run after `vite build` of both (NET=peer and NET=native). Report: e2e/shots/i18n-sweep/report.json.
@@ -30,7 +31,7 @@ const servers = [serve(4191, 'native'), serve(4192, 'peer')];
 const LOCALES = { fr: 'fr-FR', en: 'en-US', pt: 'pt-PT' };
 const GAMES = ['mytho', 'meche', 'ecart', 'invites', 'synchro', 'trait', 'coup'];
 /** Widths and themes every checkpoint is audited at. */
-const VIEWS = [[320, 640, 'dark'], [360, 740, 'dark'], [375, 667, 'dark'], [390, 844, 'dark'], [390, 844, 'light']];
+const VIEWS = [[320, 640, 'dark'], [360, 740, 'dark'], [375, 667, 'dark'], [375, 812, 'dark'], [390, 844, 'dark'], [390, 844, 'light']];
 
 /** Interface words that must not show in en or pt (game content is translated, so it is covered too). */
 const FRENCH = ['accueil', 'boutique', 'joueur', 'joueurs', 'partie', 'téléphone', 'manche', 'suivant', 'suivante', 'valider', 'retour', 'débloquer', 'acheter',
@@ -145,6 +146,21 @@ function detect({ lang, french, brazil, allowed }) {
         for (const r of range.getClientRects()) if (r.width > 0.5 && !tops.some((t) => Math.abs(t - (r.top + r.height / 2)) < r.height * 0.6)) tops.push(r.top + r.height / 2);
       }
       if (tops.length > 2) add('button-3-lines', el, el.textContent);
+      if (tops.length > 1 && vw === 375 && el.matches('.row.sticky-cta > button')) add('button-2-lines', el, el.textContent);
+    }
+  }
+  // The points stay on the line of their name.
+  for (const row of document.querySelectorAll('.score-row')) {
+    const [chip, pts] = [row.querySelector('.chip'), row.querySelector('.pts')].map((e) => e.getBoundingClientRect());
+    if (pts.top >= chip.bottom) add('points-wrapped', row, row.textContent);
+  }
+  // A toast leaves the header usable: back button, title, language pill.
+  const toast = document.querySelector('.toast');
+  if (toast) {
+    const t = toast.getBoundingClientRect();
+    for (const el of document.querySelectorAll('.topbar button, .topbar .title, .langpill')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && t.left < r.right && t.right > r.left && t.top < r.bottom && t.bottom > r.top) add('toast-over-header', el, el.textContent);
     }
   }
   // Placeholders and selected options do not show in any scrollWidth.

@@ -25,7 +25,13 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 - Double appui : un bouton qui en remplace un autre s’arme après 600 ms (`SafeButton`, ui/kit.tsx) ; scénarios dans `e2e/scenarios.mjs`.
 - Natif : meta CSP, et aucun fichier de `public/` dans `dist-native/`. iOS : région de développement `en`.
 - CI : `environment: release` sur les jobs qui signent (à protéger dans les réglages du dépôt), AAB non signé compilé à chaque envoi. **Actions pas encore épinglées par SHA** : à faire avec un accès à l’API GitHub des dépôts `actions/*`.
-- Limite connue : les questions de Spécial Invités ne sont pas des traductions une à une (identifiants sans correspondance entre langues) ; après un changement de langue, une question déjà posée peut revenir.
+- Limite connue : en pt, plusieurs questions de Spécial Invités sont des traductions du français, mais aucun lien fiable ne les relie : les identifiants sont préfixés par langue (`i-`, `en-i-`, `pt-i-`), leur numéro ne désigne pas toujours la même question (`pt-i-02` traduit `i-01`), et les questions déjà vues sont retenues par identifiant. Après un changement de langue, une question déjà posée, traduite ou non, peut donc revenir.
+
+### Après le tour 2 (31 décembre 2026)
+
+- Règle Synchro sans jumelle dans la langue choisie : règle libre.
+- Bouton de secours hors d’un jeu : un texte dit que toutes les parties sont effacées.
+- Interface : boutons d’action côte à côte sur une ligne (sinon empilés), scores sur une ligne, notifications sous la barre d’en-tête ; `e2e/i18n-sweep.mjs` le contrôle.
 
 ## Bêta multilingue (branche `beta/i18n`)
 

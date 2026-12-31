@@ -120,7 +120,7 @@ export function Players({ S, set }: Props) {
         <form class="row" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <input class="field grow" placeholder={T.home.namePlaceholder} maxLength={14} value={name} autoFocus enterKeyHint="next"
             onInput={(e) => { setName((e.target as HTMLInputElement).value); setErr(''); }} aria-label={T.home.nameLabel} aria-describedby="name-err" />
-          <button class="btn small" type="submit" disabled={!name.trim() || S.players.length >= 12}>{T.home.add}</button>
+          <button class="btn paper-btn small" type="submit" disabled={!name.trim() || S.players.length >= 12}>{T.home.add}</button>
         </form>
         <p id="name-err" class="hint" role="alert">{err}</p>
         {S.players.length >= 12 && <p class="muted">{T.home.maxPlayers}</p>}
@@ -221,7 +221,7 @@ function Plus({ S, store, quiet }: { S: Props['S']; store: StoreFront; quiet?: b
       {price && !active && (
         <div>
           <p class="billed">{T.shop.yearPrice(price)}</p>
-          {trial && <p class="muted"><small>{T.shop.trialPrice(price)}</small></p>}
+          {trial && <p class="muted"><small>{T.shop.trialLine}</small></p>}
         </div>
       )}
       {active ? (
