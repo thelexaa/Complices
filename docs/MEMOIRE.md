@@ -38,7 +38,7 @@ Dernière mise à jour : 31 décembre 2026 (version 1.0.0 des stores).
 ## État actuel (version 1.0.0 des stores)
 
 - Version finale en français, anglais (en-US) et portugais (pt-PT), avec réglage de langue et mode Auto. Guide : `docs/i18n.md`.
-- Au 31 décembre 2026, la release est sur `claude/release-1.0`. Restent : `check` complet, fusion dans `main`, publication Pages, vérification des 12 pages légales et de `/beta/`, artefact claude.ai.
+- Le 31 décembre 2026, la release 1.0 multilingue est sur `main` (522c88b) : `check` vert (400 tests), CI Android verte, site trilingue publié, 12 pages légales en ligne (200), `/beta/` toujours en ligne, page claude.ai mise à jour. Rapport : `12-release-1.0/RAPPORT-FINAL.md` (dépôt privé des études). iOS n'a encore jamais été compilé, faute de runner macOS GitHub.
 - Trois builds : artefact, web (`NET=peer`) et natif (`NET=native`, Capacitor 9.2, projets `android/` et `ios/`, iPhone seulement). Le natif masque le mode en ligne et porte une CSP.
 - Code natif dans `src/native/` uniquement, avec repli web. Capacitor n'est jamais importé ailleurs.
 - Achats réels dans le natif (`@capgo/native-purchases`), validés sur le téléphone seulement. Règle : accorder, sauvegarder, puis terminer. Simulés sur le web et l'artefact.
