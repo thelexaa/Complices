@@ -108,7 +108,7 @@ Cosmétiques connus, non corrigés pour ne pas risquer de régression (à suivre
 À faire par le propriétaire (liste : `10-stores/A-FAIRE-LANCEMENT.md`, détail : `GUIDE-PUBLICATION.md`) :
 
 1. Comptes Apple Developer et Google Play Console, statut pour encaisser, informations fiscales et bancaires, statut de professionnel (DSA).
-2. **Avant la soumission** : décider du nom du dépôt, car l'adresse des pages légales contient « beta ». En cas de renommage en `Complices`, GitHub Pages ne redirige pas l'ancienne adresse ; mettre à jour `src/ui/legal.tsx`, `vite.config.ts` et les fiches.
+2. Dépôt renommé en `Complices` le 31 décembre 2026 : site https://thelexaa.github.io/Complices/, bêta sous `/beta/`, pages légales sous `/legal/` (fr, `en/`, `pt/`), toutes vérifiées en ligne. L'ancienne adresse `Complices.beta.v1` ne répond plus (Pages ne redirige pas) ; les données des téléphones sont conservées (même domaine).
 3. Donner l'identité légale pour les champs `[À COMPLÉTER]` ; juriste si l'éditeur est établi au Portugal (NIF, Livro de Reclamações, RAL).
 4. Créer l'app (`io.github.thelexaa.complices`) et les 6 produits, localisés en en-US et pt-PT ; abonnement avec essai de 3 jours, forfait `annual` sur Google Play. Transmettre l'adresse App Store (`STORE_URL_IOS`, `src/native/links.ts`).
 5. Clé d'upload et secrets Android ; clé API et secrets iOS, dans l'environnement `release` protégé.
