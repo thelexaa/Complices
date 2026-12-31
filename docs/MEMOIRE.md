@@ -2,7 +2,7 @@
 
 Ce fichier sert de mémoire entre les sessions de travail. Une nouvelle session commence par le lire, puis le met à jour en fin de session (état, décisions, prochaines étapes).
 
-Dernière mise à jour : 25 décembre 2026 (version 1.3).
+Dernière mise à jour : 31 décembre 2026 (version 1.0.0 des stores).
 
 ## Liens
 
@@ -11,37 +11,14 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 - Ancienne version sur claude.ai (page privée, jeu en ligne réservé aux comptes Claude invités) : https://claude.ai/artifact/RoKvPbCPGPEVzsVTKPXzDV
 - Études, plans et rapports d'audit : dépôt **privé** `thelexaa/complices-etudes` (à ajouter à la session pour les relire). Rapports de la v1.2 : `08-pipeline-v1.2/`. Le script `verify_quotes.py` y est aussi.
 - Version 1.3 (même dépôt privé, `10-stores/`) : `PLAN.md` (avec journal), rapports, `fiche/`, `visuels/`, `GUIDE-PUBLICATION.md`.
+- Release 1.0 (même dépôt privé, `12-release-1.0/`) : `PLAN-RELEASE.md` (journal), rapports et audits. Fiches et visuels en/pt dans `10-stores/`.
 - Détail des changements : `docs/CHANGELOG.md`.
 
-## Release 1.0 multilingue (branche `claude/release-1.0`, 30 décembre 2026)
+## Bêta multilingue (branche `beta/i18n`, historique)
 
-- `beta/i18n` fusionnée dans `main` (branche de release, pas encore dans `main`) avec retour à la production : fr, en, pt-PT ; identité, workflows et achats de production ; sauvegarde `complices.v1` ; retour de testeur et garde-fous bêta retirés (ils restent sur `beta/i18n`). La section ci-dessous est l’historique de la bêta.
-- Contrôle `e2e/residue.mjs` dans `npm run check`. Pages légales en/pt dans `public/legal/en|pt/`.
-- Reste en français seul : demande d’accès aux photos d’iOS (`InfoPlist.strings` à créer).
-
-### Corrections après audit (30 décembre 2026, tour 1, partie code)
-
-- Sauvegarde : chaque tranche de jeu et les statistiques sont validées à la restauration ; le bouton de secours efface toutes les parties s’il est touché hors d’un jeu.
-- Double appui : un bouton qui en remplace un autre s’arme après 600 ms (`SafeButton`, ui/kit.tsx) ; scénarios dans `e2e/scenarios.mjs`.
-- Natif : meta CSP, et aucun fichier de `public/` dans `dist-native/`. iOS : région de développement `en`.
-- CI : `environment: release` sur les jobs qui signent (à protéger dans les réglages du dépôt), AAB non signé compilé à chaque envoi. **Actions pas encore épinglées par SHA** : à faire avec un accès à l’API GitHub des dépôts `actions/*`.
-- Limite connue : en pt, plusieurs questions de Spécial Invités sont des traductions du français, mais aucun lien fiable ne les relie : les identifiants sont préfixés par langue (`i-`, `en-i-`, `pt-i-`), leur numéro ne désigne pas toujours la même question (`pt-i-02` traduit `i-01`), et les questions déjà vues sont retenues par identifiant. Après un changement de langue, une question déjà posée, traduite ou non, peut donc revenir.
-
-### Après le tour 2 (31 décembre 2026)
-
-- Règle Synchro sans jumelle dans la langue choisie : règle libre.
-- Bouton de secours hors d’un jeu : un texte dit que toutes les parties sont effacées.
-- Interface : boutons d’action côte à côte sur une ligne (sinon empilés), scores sur une ligne, notifications sous la barre d’en-tête ; `e2e/i18n-sweep.mjs` le contrôle.
-
-## Bêta multilingue (branche `beta/i18n`)
-
-- Depuis le 25 décembre 2026, une bêta en français, anglais (en-US) et portugais du Portugal vit à part : branche `beta/i18n`, dossier `complices-beta/` (worktree), app « Complices Beta » (`io.github.thelexaa.complices.beta`), achats simulés, CI `beta-android.yml` seule. Voir `BETA.md` et `docs/i18n.md` sur cette branche.
-- Plan, audits et journal : `11-beta-i18n/` du dépôt privé `complices-etudes`.
-- Avis des testeurs (P3, builds bêta seuls) : bouton sur l’accueil et « Signaler un texte » dans la feuille Pause ; les avis restent dans la sauvegarde du téléphone, à copier ou partager (aucun serveur).
-- Rien ne revient dans `main` sans décision explicite du propriétaire.
-- **État au 26 décembre 2026 : chantier bêta clos (P3 et P4).** En ligne : https://thelexaa.github.io/Complices.beta.v1/beta/ (version `b2a4536`). Retour de testeur (P3) terminé. Audits P3, 6 tours : PT 9,5 (tour 3), sécurité 9,5 (tour 2), performance 9,5 (tour 1), architecture 9,5 (tour 5), UX 9,5 et QA 9,5 (tour 6).
-- Restes cosmétiques connus (stockage plein seulement) : sur la clé partagée de Cilada, un second signalement refusé remplace le premier dans la copie ; après un refus, enregistrer sous un autre thème laisse un doublon et « Ainda por guardar : 1 » ; un signalement refusé, retouché mais non réenregistré, garde son ancien texte dans la copie.
-- Prochaines étapes, au propriétaire : tests sur de vrais téléphones au Portugal (`docs/FOLHA-TESTE-PT.md`) ; APK bêta plus tard (`beta-android.yml` existe, clé de debug propre à chaque exécution : désinstaller entre deux versions) ; décider du retour de la traduction dans `main` (`BETA.md`, « Retour vers main »).
+- 25 et 26 décembre 2026 : app à part « Complices Beta » (`io.github.thelexaa.complices.beta`), achats simulés, avis des testeurs gardés sur le téléphone (clé `complices.intl.v1`). Audits P3 à 9,5 en six tours.
+- Validée par le propriétaire et intégrée à la production le 30 décembre. Le retour de testeur et les garde-fous bêta restent sur `beta/i18n`, pour de futures bêtas (voir `BETA.md` sur cette branche, et `11-beta-i18n/` du dépôt privé).
+- La bêta reste publiée sous `/beta/` (job `beta` de `pages.yml`, lecture seule, branche `beta/i18n`) pour que les testeurs au Portugal puissent encore copier leurs avis ; à retirer (supprimer le job `beta` et l'étape « Récupérer la bêta ») quand le propriétaire confirme que les avis sont récupérés.
 
 ## Comment on en est arrivé là
 
@@ -55,17 +32,23 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 
 8. 24 décembre 2026 : version 1.2. Contenu entièrement réécrit et sourcé, nouvelle charte « Projecteur », pipeline multi-agents (voir la section dédiée plus bas).
 9. 25 décembre 2026 : version 1.3, chantiers P0 de l'audit pour l'App Store et Google Play (applications natives, achats réels, fiche store). Travail sur la branche `claude/stores-p0`.
+10. 25 et 26 décembre 2026 : bêta multilingue sur `beta/i18n`.
+11. 30 et 31 décembre 2026 : release 1.0 multilingue sur `claude/release-1.0` (intégration, balayage i18n, fiches en et pt, trois tours d'audit et de corrections).
 
-## État actuel (version 1.3)
+## État actuel (version 1.0.0 des stores)
 
-- Trois builds : artefact, web (`NET=peer`) et natif (`NET=native`, Capacitor 9.2, projets `android/` et `ios/`, iPhone seulement). Le natif masque le mode en ligne.
+- Version finale en français, anglais (en-US) et portugais (pt-PT), avec réglage de langue et mode Auto. Guide : `docs/i18n.md`.
+- Au 31 décembre 2026, la release est sur `claude/release-1.0`. Restent : `check` complet, fusion dans `main`, publication Pages, vérification des 12 pages légales et de `/beta/`, artefact claude.ai.
+- Trois builds : artefact, web (`NET=peer`) et natif (`NET=native`, Capacitor 9.2, projets `android/` et `ios/`, iPhone seulement). Le natif masque le mode en ligne et porte une CSP.
 - Code natif dans `src/native/` uniquement, avec repli web. Capacitor n'est jamais importé ailleurs.
 - Achats réels dans le natif (`@capgo/native-purchases`), validés sur le téléphone seulement. Règle : accorder, sauvegarder, puis terminer. Simulés sur le web et l'artefact.
-- Build natif sans « bêta » ni « démo », signé « by TheLeXaa ».
-- Ajouts : demande d'avis, rappel de soirée (notification locale), pages légales `public/legal/`, `PrivacyInfo.xcprivacy`. La Mèche se suspend pendant la pause.
-- CI : `android.yml` (APK à chaque envoi, AAB signé avec les secrets) et `ios.yml` (image `xcode-27`, simulateur, TestFlight avec une clé API). Node 24 pour la CLI Capacitor.
-- Vérification : 135 tests unitaires, parcours complet OK, 11 scénarios, 288 contrastes, 36 écrans a11y avec 0 violation, web et natif OK. L'APK de debug compile. iOS n'a encore jamais été compilé.
-- Fiche store prête dans `10-stores/` : « Complices : jeux de soirée », sous-titre « 7 jeux, un seul téléphone ».
+- CI : `android.yml` (APK et AAB non signé à chaque envoi, AAB signé avec les secrets) et `ios.yml` (image `xcode-27`, simulateur, TestFlight avec une clé API). Actions épinglées par SHA, jobs signés dans l'environnement `release`. Node 24 pour la CLI Capacitor.
+- Vérification (`6fe0ac1`) : `npm run check` vert, 400 tests unitaires, 15 scénarios, 296 paires de contraste, 0 violation a11y, balayage i18n réussi ; APK de debug compilé. iOS jamais compilé.
+- Fiches store en trois langues dans `10-stores/` (« Complices : jeux de soirée », « Complices: Party Games », « Complices: Jogos de Grupo »).
+
+### Notes d'audit finales
+
+Performances 10/10. Toutes les autres catégories 9,5/10 : code et architecture, sécurité, UI/UX, anglais, portugais, Apple, Google, métadonnées et fiches, QA. Détail dans `R4-t3-*.md` (UI/UX, QA, fiches, sur `6fe0ac1`) et `R4-t2-*.md` (les autres, sur `26d4b02`).
 
 ### Socle de la version 1.2
 
@@ -86,20 +69,25 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 
 ## Choix assumés
 
+- Version finale trilingue (français, en-US, pt-PT) : validée par le propriétaire le 30 décembre 2026.
 - Nom, identité visuelle et textes décidés en autonomie. La table bleu cobalt, les cartes papier et le ticket jaune de la bêta 1.1 ont été remplacés par la charte « Projecteur » en 1.2.
 - Aucune donnée sur un serveur ; prénoms et parties restent sur le téléphone (hors partie en ligne).
 - Jamais d'incitation à boire, de contact physique ou de gage humiliant.
 - Les prix sont des hypothèses à tester en soirée (voir le rapport d'audit, expériences de monétisation).
-- Ne pas mettre l'accent sur « sans alcool » dans la fiche ni le marketing, pour ne pas diviser la cible (décision de l'utilisateur, 25 décembre 2026). Le contenu reste sans alcool.
-- Achats validés sur le téléphone seulement, sans serveur : contournables. Remboursements : un pack ou un pass à vie n’est retiré que si le store le signale explicitement révoqué (`revocationDate`, iOS), jamais hors ligne ni sur une simple absence dans la liste, pour ne jamais priver un acheteur légitime. Google Play ne donne pas ce signal : sur Android, le contenu remboursé reste débloqué.
-- Retrait de « bêta » et « démo » dans le build natif, signature « by TheLeXaa » : validé par l’utilisateur le 25 décembre 2026.
+- Ne pas mettre l'accent sur « sans alcool » dans l'app, la fiche ni le marketing, pour ne pas diviser la cible (décision du propriétaire, 25 décembre 2026). Le contenu reste sans alcool.
+- Achats validés sur le téléphone seulement, sans serveur : contournables. Un pack ou un pass à vie n'est retiré que si le store le signale explicitement révoqué (`revocationDate`, iOS), jamais hors ligne ni sur une simple absence, pour ne pas priver un acheteur légitime. Google Play ne donne pas ce signal : sur Android, aucun pack n'est retiré.
+- Build natif sans « bêta » ni « démo », signé « by TheLeXaa » (validé le 25 décembre 2026). Le web et l'artefact gardent « beta by TheLeXaa ».
+- Vidéos d'aperçu non envoyées pour la 1.0 (ancienne interface, en français seul) : à refaire après la sortie, en trois langues.
+- Région de développement iOS `en` : un iPhone dans une autre langue retombe sur l'anglais.
 
 ## Limites connues
 
 - Aucun achat testé sur appareil ni en bac à sable. Avis, notification et navigateur système non testés sur appareil.
 - iOS jamais compilé. AAB signé jamais produit. L'envoi TestFlight n'a jamais été essayé.
 - Google Play ne donne pas d'expiration : un abonnement vu actif reste ouvert 35 jours sans nouvelle réponse du store.
-- Pages légales : textes non relus par un juriste, champs `[À COMPLÉTER]`. Elles ne sont publiées que depuis `main`.
+- Pages légales (trois langues) : textes non relus par un juriste, champs `[À COMPLÉTER]`. Elles ne sont publiées que depuis `main`.
+- Traductions non relues par des locuteurs natifs.
+- En pt, plusieurs questions de Spécial Invités traduisent le français, mais aucun lien ne les relie (identifiants préfixés par langue, numéros non alignés) : après un changement de langue, une question déjà posée peut revenir.
 - **Pas encore testé entre vrais téléphones sur des réseaux différents** (4G et Wi-Fi) : c'est le premier test à faire. Le serveur PeerJS gratuit et ses relais publics ne sont pas garantis.
 - Contenus jamais joués en vrai : les votes de l'Écart et les tailles de la Mèche sont des estimations.
 - Pas de test sur de vrais téléphones pour iOS, la vibration et `inert`.
@@ -109,20 +97,29 @@ Dernière mise à jour : 25 décembre 2026 (version 1.3).
 
 ## Prochaines étapes
 
-À faire par l'utilisateur (détail dans `GUIDE-PUBLICATION.md`) :
+Cosmétiques connus, non corrigés pour ne pas risquer de régression (à suivre après la sortie) :
 
-1. Ouvrir les comptes Apple et Google, avec contrat des apps payantes et profil de paiement.
-2. Remplir l'identité légale dans les pages légales, puis vérifier leurs liens après publication sur `main`.
-3. Renseigner l'URL App Store (`STORE_URL_IOS`) dans `src/native/links.ts`.
-4. Tester sur appareil et en bac à sable (achat, annulation, restauration, remboursement, mode avion, renouvellement).
-5. Faire le test fermé Google, exigé pour les comptes personnels (12 testeurs pendant 14 jours, à vérifier).
+- les notifications couvrent quelques secondes les boutons du tableau de bord de Coup Monté, et le prix d'un pack à 320 px ;
+- les pastilles du duel de Synchro rétrécissent à 320 px ;
+- un prénom extrême déborde dans le duel de Spécial Invités ;
+- la mention d'ex æquo passe sur deux lignes ;
+- les questions de Spécial Invités en pt peuvent se répéter après un changement de langue.
 
-Ensuite :
+À faire par le propriétaire (liste : `10-stores/A-FAIRE-LANCEMENT.md`, détail : `GUIDE-PUBLICATION.md`) :
 
-6. Soirées de test réelles, avec les retours point par point (grille ci-dessous) et les « Mesures de la bêta » du site.
-7. Test du mode en ligne entre téléphones sur des réseaux différents.
-8. Tests de jeu réels des contenus (votes de l'Écart, tailles de la Mèche).
-9. Pistes : rituel d'ouverture de partie, palmarès de soirée partageable, ton « régisseur » des libellés.
+1. Comptes Apple Developer et Google Play Console, statut pour encaisser, informations fiscales et bancaires, statut de professionnel (DSA).
+2. **Avant la soumission** : décider du nom du dépôt, car l'adresse des pages légales contient « beta ». En cas de renommage en `Complices`, GitHub Pages ne redirige pas l'ancienne adresse ; mettre à jour `src/ui/legal.tsx`, `vite.config.ts` et les fiches.
+3. Donner l'identité légale pour les champs `[À COMPLÉTER]` ; juriste si l'éditeur est établi au Portugal (NIF, Livro de Reclamações, RAL).
+4. Créer l'app (`io.github.thelexaa.complices`) et les 6 produits, localisés en en-US et pt-PT ; abonnement avec essai de 3 jours, forfait `annual` sur Google Play. Transmettre l'adresse App Store (`STORE_URL_IOS`, `src/native/links.ts`).
+5. Clé d'upload et secrets Android ; clé API et secrets iOS, dans l'environnement `release` protégé.
+6. **Compilation iOS** : elle n'a jamais pu tourner, faute de runner macOS attribué par GitHub. Réessayer, ou compiler sur un Mac.
+7. Fiches, captures, bannières et questionnaires ; vérifier les pages légales en ligne.
+8. Tests sur appareil et en bac à sable (achat, annulation, restauration, remboursement, abonnement, mode avion, rappel, CSP, langue Auto) ; test fermé Google (12 testeurs pendant 14 jours, à vérifier).
+9. Soumettre avec les notes de revue de `fiche/questionnaires.md`.
+10. Bêta `/beta/` : demander aux testeurs de copier leurs avis restants, puis décider du retrait de `/beta/` (une modification de `pages.yml`).
+11. Facultatif : supprimer `land0.png` et `land1.png` à la racine du dépôt.
+
+Ensuite : soirées de test réelles (grille ci-dessous), mode en ligne entre réseaux différents, essais des contenus en vrai, vidéos d'aperçu en trois langues. Pistes : rituel d'ouverture, palmarès de soirée partageable, ton « régisseur » des libellés.
 
 ## Grille de retours
 
@@ -136,7 +133,7 @@ Ensuite :
 
 ## Pour travailler sur le code
 
-`npm run check` lance tout : types, linter, tests unitaires et simulations, les trois builds, parcours complet des 7 jeux, scénarios limites, accessibilité, test en ligne à 3 navigateurs et test natif (`e2e/native.mjs`). La CLI Capacitor demande Node 24. Détails techniques : `CLAUDE.md` et `README.md`.
+`npm run check` lance tout : résidus de test, types, linter, tests unitaires et simulations, les trois builds et leurs poids, parcours des 7 jeux, scénarios limites, langues, contrastes, accessibilité, test en ligne à 3 navigateurs, test natif et balayage i18n. La CLI Capacitor demande Node 24. Détails techniques : `CLAUDE.md` et `README.md`.
 
 ## Pipeline de la version 1.2
 

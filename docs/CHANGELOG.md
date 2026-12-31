@@ -1,5 +1,30 @@
 # Journal des modifications
 
+## 1.0.0, version des stores multilingue (31 décembre 2026)
+
+Première version soumise à l'App Store et à Google Play (le numéro des stores repart à 1.0.0 ; « 1.3 » désigne l'étape précédente du projet). La bêta multilingue validée est intégrée à la production. Rien n'a été essayé sur un appareil réel, et iOS n'a jamais été compilé.
+
+### Trois langues
+- Français, anglais (en-US) et portugais du Portugal (pt-PT) : interface, contenus des 7 jeux, pages légales (`public/legal/`, `en/`, `pt/`) et demande d'accès aux photos d'iOS.
+- Sélecteur de langue, accessible depuis une pastille en haut de l'accueil. Le mode Auto suit le téléphone (toute langue autre que le français et le portugais donne l'anglais).
+- Région de développement iOS : `en`.
+- Une sauvegarde de la version française (`complices.v1`) est reprise sans perte.
+- La bêta reste publiée sous `/beta/` le temps que les testeurs copient leurs avis ; le site principal est désormais trilingue.
+
+### Corrections issues des trois tours d'audit
+- **Achats** : sur iOS, un pack ou un pass à vie que le store signale révoqué est retiré ; texte de compte selon la plateforme ; prix facturé mis en avant, prix du pack en tête de la feuille.
+- **Robustesse** : sauvegardes validées à la restauration ; bouton de secours avec un texte exact ; boutons qui en remplacent un autre armés après 600 ms (double appui) ; règle de Synchro sans équivalent après un changement de langue : règle libre.
+- **Interface** : mises en page à 320 px, pronostic du Grand Écart visible sans défilement, un seul bouton ambre par écran, scores sur une ligne, notifications sous l'en-tête.
+- **Sécurité** : CSP dans le build natif, partage limité au cache Android, usurpation de l'hôte ignorée en ligne, politique de confidentialité complétée (jeu en ligne du site).
+- **CI** : actions épinglées par SHA, environnement `release` sur les jobs qui signent, AAB non signé compilé à chaque envoi.
+- **Performances** : image de partage de Mytho dessinée après l'affichage, fichiers propres au site retirés du build natif.
+- **Textes** : relecture de l'anglais et du portugais, pages légales et fiches des stores.
+
+### Nouveaux tests
+- `e2e/i18n-sweep.mjs` : tous les écrans dans les trois langues, à plusieurs largeurs.
+- `e2e/residue.mjs` : aucun reste de la version de test dans les fichiers livrés.
+- Double appui (`e2e/scenarios.mjs`), sauvegardes corrompues (`tests/store-corrupt.test.ts`), configuration iOS (`tests/ios-config.test.ts`).
+
 ## Version 1.3 (25 décembre 2026) : applications natives pour l'App Store et Google Play
 
 Les applications sont préparées mais pas encore publiées. Aucun essai n'a été fait sur un appareil.
