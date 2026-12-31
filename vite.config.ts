@@ -45,7 +45,7 @@ function stripContentQa(): Plugin {
 function webMeta(): Plugin {
   // The beta lives in /beta/ under its own name, and is not indexed: nobody must take it for the real site.
   const beta = process.env.BETA !== '0';
-  const site = 'https://thelexaa.github.io/Complices.beta.v1/' + (beta ? 'beta/' : '');
+  const site = 'https://thelexaa.github.io/Complices/' + (beta ? 'beta/' : '');
   const name = beta ? 'Complices Beta FR·EN·PT' : 'Complices';
   const title = beta ? name : 'Complices, jeux de soirée';
   const desc = (beta ? name + ', version de test. ' : '') + '7 jeux de soirée sur un seul téléphone qu’on se passe : bluff, dilemmes, dessin, missions secrètes. Gratuit, sans compte.';
