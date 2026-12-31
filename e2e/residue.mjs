@@ -13,7 +13,7 @@ const SIGNED = ['src/ui/screens.tsx', 'src/ui/share.ts'];
 const BANNED = /(?<!\p{L})(beta|bêta)(?!\p{L})|noindex|feedback|complices[.-]intl/iu;
 
 const found = files.flatMap((f) => readFileSync(f, 'utf8').split('\n').flatMap((line, i) => {
-  let rest = line.replaceAll('Complices.beta.v1', '');
+  let rest = line;
   if (SIGNED.includes(f)) rest = rest.replace(SIGNATURE, '');
   return BANNED.test(rest) ? [`${f}:${i + 1}: ${line.trim().slice(0, 120)}`] : [];
 }));

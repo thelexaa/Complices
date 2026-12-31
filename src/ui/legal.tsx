@@ -3,7 +3,7 @@ import { lang, T } from '../i18n';
 import { isNative, openExternal } from '../native';
 
 /** Static pages of public/legal/ (French, then en/ and pt/), published with the website. Other builds point to the website. */
-const BASE = __NET__ === 'peer' ? 'legal/' : 'https://thelexaa.github.io/Complices.beta.v1/legal/';
+const BASE = __NET__ === 'peer' ? 'legal/' : 'https://thelexaa.github.io/Complices/legal/';
 
 export function LegalLink({ page, children }: { page: 'confidentialite' | 'conditions' | 'mentions-legales' | 'support'; children: ComponentChildren }) {
   const url = BASE + (lang === 'fr' ? '' : lang + '/') + page + '.html';

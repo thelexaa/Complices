@@ -6,8 +6,8 @@ Dernière mise à jour : 31 décembre 2026 (version 1.0.0 des stores).
 
 ## Liens
 
-- Site (version de référence) : https://thelexaa.github.io/Complices.beta.v1/
-- Dépôt : https://github.com/thelexaa/Complices.beta.v1 (public, publication automatique à chaque envoi sur `main`)
+- Site (version de référence) : https://thelexaa.github.io/Complices/
+- Dépôt : https://github.com/thelexaa/Complices (public, publication automatique à chaque envoi sur `main`)
 - Ancienne version sur claude.ai (page privée, jeu en ligne réservé aux comptes Claude invités) : https://claude.ai/artifact/RoKvPbCPGPEVzsVTKPXzDV
 - Études, plans et rapports d'audit : dépôt **privé** `thelexaa/complices-etudes` (à ajouter à la session pour les relire). Rapports de la v1.2 : `08-pipeline-v1.2/`. Le script `verify_quotes.py` y est aussi.
 - Version 1.3 (même dépôt privé, `10-stores/`) : `PLAN.md` (avec journal), rapports, `fiche/`, `visuels/`, `GUIDE-PUBLICATION.md`.

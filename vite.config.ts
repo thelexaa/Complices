@@ -41,7 +41,7 @@ function stripContentQa(): Plugin {
 
 /** GitHub Pages build only: link previews (Open Graph), install as an app (manifest), home screen icon. */
 function webMeta(): Plugin {
-  const site = 'https://thelexaa.github.io/Complices.beta.v1/';
+  const site = 'https://thelexaa.github.io/Complices/';
   const title = 'Complices, jeux de soirée';
   const desc = '7 jeux de soirée sur un seul téléphone qu’on se passe : bluff, dilemmes, dessin, missions secrètes. Gratuit, sans compte.';
   return {

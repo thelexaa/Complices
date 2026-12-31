@@ -2,7 +2,7 @@ import { STORE } from '../build';
 import { lang, quote as quoted, T } from '../i18n';
 
 /** Public address of the game, printed on shared images. */
-export const PUBLIC_URL = 'https://thelexaa.github.io/Complices.beta.v1/';
+export const PUBLIC_URL = 'https://thelexaa.github.io/Complices/';
 
 export interface ShareInput {
   game: string;

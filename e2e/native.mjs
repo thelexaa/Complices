@@ -156,8 +156,7 @@ async function main() {
   assert.deepEqual(readdirSync(new URL('../dist-native/', import.meta.url)), ['index.html']);
 
   console.log('• no beta, demo or simulation wording in the native bundle');
-  // The repository name in the site's address is not interface text.
-  const html = readFileSync(new URL('../dist-native/index.html', import.meta.url), 'utf8').replaceAll('Complices.beta.v1', 'Complices');
+  const html = readFileSync(new URL('../dist-native/index.html', import.meta.url), 'utf8');
   // Whole words only ("beta" inside an identifier of a library is not interface text).
   const banned = /(?<![\p{L}\p{N}_])(b[êe]ta|démos?|simulée?s?)(?![\p{L}\p{N}_])/giu;
   assert.deepEqual([...html.matchAll(banned)].map((m) => html.slice(m.index - 40, m.index + 40)), []);
